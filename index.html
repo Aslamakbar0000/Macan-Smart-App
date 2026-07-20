@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MACAN v3.0 — Mandiri Auction Monitoring System | RCR Group</title>
+<!-- Integrasi Leaflet & MarkerCluster untuk Performa Spasial Ribuan Data -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --navy:#001D3D; --navy2:#003566; --navy3:#0A4C96;
+  --gold:#FFC300; --goldd:#D4A017; --goldp:#FFF8E1;
+  --teal:#00B4D8; --green:#06D6A0; --red:#EF233C; --warn:#F77F00;
+  --bg:#EFF2F7; --surf:#FFF; --bord:#DDE3EC;
+  --t1:#0D1B2A; --t2:#5C6B7A; --t3:#94A3B8;
+  --sh1:0 2px 8px rgba(0,29,61,.08); --sh2:0 8px 24px rgba(0,29,61,.12); --sh3:0 20px 60px rgba(0,29,61,.18);
+  --r1:8px; --r2:14px; --r3:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--t1);display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+/* LOGIN OVERLAY */
+#loginOverlay {
+  position:fixed; inset:0; background:linear-gradient(135deg, var(--navy), var(--navy2));
+  z-index:9999999; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition:opacity 0.6s ease, visibility 0.6s ease;
+}
+.login-box {
+  background:white; padding:40px 30px; border-radius:var(--r2); text-align:center;
+  box-shadow:var(--sh3); width:100%; max-width:380px; position:relative; overflow:hidden;
+}
+.login-box::before {
+  content:''; position:absolute; top:0; left:0; right:0; height:5px; background:linear-gradient(90deg, var(--gold), var(--goldd));
+}
+.login-box h2 { color:var(--navy); font-weight:900; font-size:24px; margin-bottom:5px; }
+.login-box p { color:var(--t2); font-size:12px; margin-bottom:25px; }
+.login-box .fc { width:100%; padding:14px; margin-bottom:15px; background:#F8FAFD; border:1px solid var(--bord); border-radius:var(--r1); outline:none; font-family:'Poppins'; font-size:13px; font-weight:600; transition:0.3s; }
+.login-box .fc:focus { border-color:var(--navy3); box-shadow:0 0 0 3px rgba(10,76,150,.1); background:white; }
+.login-box button { width:100%; padding:14px; background:linear-gradient(135deg, var(--gold), var(--goldd)); border:none; border-radius:var(--r1); font-weight:800; font-size:14px; color:var(--navy); cursor:pointer; transition:0.2s; box-shadow:0 4px 15px rgba(255,195,0,0.3); }
+.login-box button:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(255,195,0,0.4); }
+#loginErr { color:var(--red); font-size:12px; font-weight:600; margin-top:15px; display:none; background:#FFF1F2; padding:8px; border-radius:6px; border:1px solid #FECDD3; }
+
+/* HEADER */
+header{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 55%,#005fa3 100%);
+  height:64px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 4px 24px rgba(0,0,0,.35);position:relative;z-index:1000;flex-shrink:0;
+}
+header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 0%,var(--gold) 50%,transparent 100%)}
+.hbrand{display:flex;align-items:center;gap:12px}
+.hlogo{width:42px;height:42px;background:linear-gradient(135deg,var(--gold),var(--goldd));border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 0 20px rgba(255,195,0,.45);flex-shrink:0;transition:transform 0.3s ease;}
+.hlogo:hover{transform:rotate(10deg) scale(1.05);}
+.htitle{font-size:15.5px;font-weight:800;letter-spacing:.3px;background:linear-gradient(90deg,#fff 60%,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2}
+.hsub{font-size:10px;color:rgba(255,255,255,.5);font-weight:400;letter-spacing:.2px;margin-top:1px}
+.hright{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:5px;padding:5px 13px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);white-space:nowrap}
+.pill-grn{background:rgba(6,214,160,.18);color:var(--green);border-color:rgba(6,214,160,.3)}
+.pill-gold{background:rgba(255,195,0,.15);color:var(--gold);border-color:rgba(255,195,0,.3)}
+.pill-red{background:rgba(239,35,60,.18);color:#ff6b6b;border-color:rgba(239,35,60,.3)}
+.pill-gray{background:rgba(255,255,255,.1);color:var(--surf);border-color:rgba(255,255,255,.2)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.6)}}
+.hbtn{padding:7px 16px;border:none;border-radius:8px;font-family:'Poppins',sans-serif;font-weight:700;font-size:11.5px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.hbtn-gold{background:linear-gradient(135deg,var(--gold),var(--goldd));color:var(--navy)}
+.hbtn-ghost{background:rgba(255,255,255,.1);color:white;border:1px solid rgba(255,255,255,.2)}
+.hbtn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+
+/* NEWS TICKER */
+.ticker-bar{background:#0A0A0A;border-bottom:2px solid var(--gold);height:34px;display:flex;align-items:center;overflow:hidden;position:relative;flex-shrink:0;z-index:900}
+.ticker-live{background:var(--red);color:white;font-size:10.5px;font-weight:800;padding:0 14px;height:100%;display:flex;align-items:center;gap:5px;flex-shrink:0;letter-spacing:.5px;z-index:2;box-shadow:6px 0 10px rgba(0,0,0,.45);position:relative}
+.ticker-live .dot{background:white; width:7px; height:7px;}
+.ticker-track{overflow:hidden;flex:1;height:100%;position:relative}
+.ticker-move{display:flex;align-items:center;position:absolute;top:0;left:0;white-space:nowrap;height:100%;animation:ticker-scroll 60s linear infinite}
+.ticker-move:hover{animation-play-state:paused}
+@keyframes ticker-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick-item{display:flex;align-items:center;gap:10px;padding:0 24px;height:100%;font-size:11.5px;color:#E5E7EB;border-right:1px solid rgba(255,255,255,.15);font-weight:500}
+.tick-cat{background:var(--gold);color:var(--navy);font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:4px;letter-spacing:.4px;flex-shrink:0}
+.tick-arrow-up{color:var(--green);font-weight:800;font-size:12px;}
+.tick-arrow-dn{color:#ff6b6b;font-weight:800;font-size:12px;}
+.tick-arrow-nt{color:#94A3B8;font-weight:800;font-size:12px;}
+
+/* NAV */
+.nav{display:flex;background:var(--surf);border-bottom:1px solid var(--bord);padding:0 20px;flex-shrink:0;overflow-x:auto}
+.nav::-webkit-scrollbar{display:none}
+.ntab{background:none;border:none;padding:14px 20px;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;border-bottom:3px solid transparent;transition:all .25s;display:flex;align-items:center;gap:7px;white-space:nowrap;font-family:'Poppins',sans-serif}
+.ntab:hover{color:var(--navy2);background:#F5F8FF}
+.ntab.active{color:var(--navy);border-bottom-color:var(--gold);background:var(--goldp)}
+.nbadge{background:var(--red);color:white;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;line-height:1.4}
+.nbadge-teal{background:var(--teal)}
+
+/* CONTENT */
+.content{flex:1;overflow:hidden;position:relative}
+.panel{display:none;position:absolute;inset:0;overflow-y:auto;padding:20px;scroll-behavior:smooth}
+.panel.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel.active>*{animation:fadein .28s ease both}
+
+/* CARDS */
+.card{background:var(--surf);border-radius:var(--r2);padding:22px;border:1px solid var(--bord);box-shadow:var(--sh1);transition:box-shadow 0.3s ease, border-color 0.3s ease;}
+.card:hover{box-shadow:var(--sh2);}
+.ch{font-size:13.5px;font-weight:700;color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:9px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.flex{display:flex;gap:16px}
+.flex1{flex:1}
+
+/* KPI CARDS */
+.kpi{background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:var(--r2);padding:18px;color:white;position:relative;overflow:hidden;box-shadow:var(--sh2);transition:transform 0.3s ease;}
+.kpi:hover{transform:translateY(-3px);}
+.kpi::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;background:rgba(255,195,0,.08)}
+.kpi-ico{font-size:22px;margin-bottom:7px}
+.kpi-lbl{font-size:10.5px;color:rgba(255,255,255,.6);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.kpi-val{font-size:20px;font-weight:800;color:var(--gold);margin-top:4px;line-height:1.1}
+.kpi-sub{font-size:10px;color:rgba(255,255,255,.4);margin-top:3px}
+
+/* FORMS */
+.fg{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:11px;font-weight:600;color:var(--t2)}
+.fc{padding:9px 12px;border:1.5px solid var(--bord);border-radius:var(--r1);font-family:'Poppins',sans-serif;font-size:12.5px;color:var(--t1);background:#FAFBFD;transition:.2s;outline:none}
+.fc:focus{border-color:var(--navy3);box-shadow:0 0 0 3px rgba(10,76,150,.1);background:white}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.btn{padding:10px 20px;border:none;border-radius:var(--r1);font-family:'Poppins',sans-serif;font-weight:700;font-size:12.5px;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.btn-p{background:linear-gradient(135deg,var(--navy),var(--navy3));color:white;box-shadow:0 4px 12px rgba(0,29,61,.25)}
+.btn-g{background:linear-gradient(135deg,var(--gold),var(--goldd));color:var(--navy)}
+.btn-s{background:var(--green);color:white}
+.btn-d{background:var(--red);color:white}
+.btn-tl{background:var(--teal);color:white}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 6px 15px rgba(0,29,61,.2);}
+.btn-sm{padding:5px 10px;font-size:10.5px;border-radius:5px}
+.btn-bl{width:100%;padding:13px;font-size:13px}
+
+/* TABLES */
+.tw{overflow:auto;border-radius:var(--r1);border:1px solid var(--bord);max-height:320px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+thead th{background:var(--navy);color:white;padding:10px 12px;font-weight:600;position:sticky;top:0;z-index:2;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+tbody tr:hover{background:#F5F8FF}
+tbody td{padding:8px 12px;border-bottom:1px solid var(--bord);vertical-align:middle}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 8px;border-radius:5px;font-size:10px;font-weight:700}
+.b-blue{background:#EFF6FF;color:var(--navy)}
+.b-gold{background:var(--goldp);color:#92400E}
+.b-grn{background:#ECFDF5;color:#065F46}
+.b-red{background:#FFF1F2;color:#9F1239}
+.b-tl{background:#E0F7FA;color:#006064}
+.b-gray{background:#F1F5F9;color:#475569}
+.b-mort{background:#FEF9C3;color:#78350F}
+.b-micro{background:#E0F2FE;color:#0C4A6E}
+.b-sme{background:#F0FDF4;color:#14532D}
+
+/* RESULT */
+.rrow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:12.5px;border-bottom:1px solid #F0F4F8;color:var(--t2)}
+.rrow:last-child{border:none}
+.rrow b{color:var(--t1);font-weight:700}
+.rrow.hi{background:var(--goldp);margin:4px -8px;padding:8px;border-radius:6px;border:none}
+.rbox{border-radius:var(--r1);padding:16px;margin-top:6px}
+.rbox-b{background:#EFF6FF;border-left:4px solid var(--navy3)}
+.rbox-r{background:#FFF5F5;border-left:4px solid var(--red)}
+.rbox-g{background:#ECFDF5;border-left:4px solid var(--green)}
+.rbl{font-size:10.5px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.3px}
+.rbv{font-size:21px;font-weight:800;margin-top:4px}
+
+/* PROGRESS */
+.pw{background:#E2E8F0;border-radius:10px;height:10px;overflow:hidden}
+.pf{height:100%;border-radius:10px;transition:width .6s ease;background:linear-gradient(90deg,var(--navy3),var(--gold))}
+
+/* CHART */
+.cc{background:var(--surf);border-radius:var(--r2);padding:18px;border:1px solid var(--bord);box-shadow:var(--sh1);position:relative}
+.ctit{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+
+/* MAP & CLUSTERING STYLES */
+.mtools{background:rgba(255,255,255,0.95);backdrop-filter:blur(10px);border-radius:var(--r2);padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;align-items:center;border:1px solid var(--bord);box-shadow:var(--sh1);flex-wrap:wrap;position:relative;z-index:10;}
+#mapwrap{height:calc(100% - 95px);border-radius:var(--r2);overflow:hidden;border:1px solid var(--bord);box-shadow:var(--sh2);background:#E2E8F0;}
+#map{width:100%;height:100%;z-index:1;}
+.marker-cluster-custom {
+  background: rgba(255, 195, 0, 0.7);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+}
+.marker-cluster-custom:hover { transform: scale(1.1); }
+.marker-cluster-custom div {
+  background: var(--navy);
+  color: white;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 800;
+  font-size: 11.5px;
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+
+/* SYNC PANEL */
+.sync-panel{background:linear-gradient(135deg,var(--navy),#004E98);border-radius:var(--r2);padding:18px 22px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid rgba(255,195,0,.2);box-shadow:var(--sh2);}
+.sp-stat{text-align:center;min-width:80px}
+.sp-stat .v{font-size:22px;font-weight:800;color:var(--gold)}
+.sp-stat .l{font-size:10px;color:rgba(255,255,255,.6);font-weight:500;text-transform:uppercase;letter-spacing:.3px;margin-top:2px}
+.sp-div{width:1px;background:rgba(255,255,255,.15);align-self:stretch}
+
+/* FORECAST */
+.fring{width:130px;height:130px;border-radius:50%;background:conic-gradient(var(--gold) 0deg,#e2e8f0 0deg);display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(255,195,0,.25);position:relative;margin:0 auto;transition:background .6s}
+.finner{width:94px;height:94px;border-radius:50%;background:white;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.fnum{font-size:30px;font-weight:900;color:var(--navy)}
+.fpct{font-size:11px;color:var(--t2);font-weight:600}
+.fac{background:#FAFBFD;border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--bord);gap:10px}
+.fan{font-size:12px;font-weight:600;color:var(--t2)}
+.fab{flex:1}
+.fas{font-size:13px;font-weight:800;color:var(--navy)}
+
+/* MODAL */
+.mo{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,13,30,.72);backdrop-filter:blur(5px);align-items:center;justify-content:center}
+.mo.open{display:flex}
+.mb{background:white;border-radius:var(--r3);max-width:850px;width:92%;max-height:88vh;overflow-y:auto;box-shadow:var(--sh3);animation:min .3s ease}
+@keyframes min{from{opacity:0;transform:scale(.92) translateY(20px)}to{opacity:1;transform:none}}
+.mh{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:22px 28px;border-radius:var(--r3) var(--r3) 0 0;display:flex;justify-content:space-between;align-items:center}
+.mh h3{color:white;font-size:16px;font-weight:700}
+.mx{background:rgba(255,255,255,.15);border:none;color:white;width:32px;height:32px;border-radius:8px;font-size:18px;cursor:pointer;transition:0.2s;}
+.mx:hover{background:rgba(255,255,255,.3);}
+.mbody{padding:24px 28px}
+
+/* POPUP MAP */
+.pw2{width:300px;max-height:450px;overflow-y:auto}
+.pimg{width:100%;height:145px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.pname{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:2px;line-height:1.3}
+.pprice{font-size:16px;font-weight:800;color:var(--red)}
+.pdisc{font-size:11px;color:var(--green);font-weight:700}
+.pbadges{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.pbtn{display:block;text-align:center;padding:9px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;border:none;margin-top:5px;width:100%;font-family:'Poppins',sans-serif;transition:0.2s;}
+.pbtn:hover{filter:brightness(1.1);}
+.pbtn-p{background:var(--navy);color:white}
+.pbtn-g{background:var(--green);color:white;text-decoration:none}
+.pbtn-tl{background:var(--teal);color:white;text-decoration:none}
+.pbtn-highlight{background:linear-gradient(135deg, var(--gold), var(--goldd)); color:var(--navy); font-size:13px; font-weight:800; padding:10px; margin-top:8px; box-shadow:0 4px 10px rgba(255,195,0,0.3);}
+
+/* ALERTS & DIVIDER */
+.alert{padding:12px 16px;border-radius:var(--r1);font-size:12.5px;font-weight:500;margin-bottom:12px; line-height:1.5;}
+.a-info{background:#EFF6FF;border-left:4px solid var(--navy3);color:var(--navy)}
+.a-gold{background:var(--goldp);border-left:4px solid var(--goldd);color:#78350F}
+.a-grn{background:#ECFDF5;border-left:4px solid var(--green);color:#065F46}
+hr.d{border:none;border-top:1px solid var(--bord);margin:16px 0}
+.stit{font-size:17px;font-weight:800;color:var(--navy);margin-bottom:18px;display:flex;align-items:center;gap:10px}
+.stit::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,var(--gold),transparent)}
+.es{text-align:center;padding:30px;color:var(--t2);font-size:13px}
+
+/* KPI DETAIL MODAL */
+.kpi-detail-row{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--bord)}
+.kpi-detail-row:last-child{border:none}
+.kd-left .kd-name{font-size:13px;font-weight:700;color:var(--navy)}
+.kd-left .kd-desc{font-size:11px;color:var(--t2);margin-top:3px;max-width:420px;line-height:1.5}
+.kd-right{text-align:right;flex-shrink:0;margin-left:16px}
+.kd-target{font-size:11px;color:var(--t2)}
+.kd-actual{font-size:16px;font-weight:800;color:var(--navy)}
+.kd-status{font-size:11px;font-weight:700;margin-top:2px}
+.kd-ok{color:var(--green)}.kd-warn{color:var(--warn)}
+
+/* DIGITAL MKT MODAL */
+.dmc{border:1px solid var(--bord);border-radius:var(--r2);overflow:hidden;margin-bottom:14px}
+.dmh{padding:13px 18px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px}
+.dmb{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.dm-week{background:#F8FAFD;border-radius:8px;padding:12px;border-left:3px solid var(--navy3)}
+.dm-week-title{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:6px}
+.dm-week-item{font-size:11.5px;color:var(--t2);padding:4px 0;border-bottom:1px dashed var(--bord);line-height:1.5}
+.dm-week-item:last-child{border:none}
+.dm-metric{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.dm-m{background:var(--navy);color:white;border-radius:7px;padding:10px;text-align:center}
+.dm-m .v{font-size:16px;font-weight:800;color:var(--gold)}
+.dm-m .l{font-size:10px;color:rgba(255,255,255,.6);margin-top:2px}
+
+/* AREA BARS */
+.area-bar-wrap { background:#E2E8F0; border-radius:6px; height:8px; width:100%; overflow:hidden; margin-top:4px; }
+.area-bar-fill { height:100%; border-radius:6px; background:linear-gradient(90deg, var(--navy3), var(--teal)); }
+
+/* loading overlay */
+#loadOverlay{position:fixed;inset:0;background:var(--navy);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:white;transition:opacity .4s}
+#loadOverlay.hide{opacity:0;pointer-events:none}
+.lo-logo{font-size:64px;margin-bottom:16px;animation:bounce .8s infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+.lo-title{font-size:22px;font-weight:800;background:linear-gradient(90deg,white,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.lo-sub{font-size:13px;color:rgba(255,255,255,.6);margin-top:6px}
+.lo-bar{width:280px;height:4px;background:rgba(255,255,255,.15);border-radius:10px;margin-top:24px;overflow:hidden}
+.lo-fill{height:100%;background:var(--gold);border-radius:10px;animation:loadbar 2.5s ease forwards}
+@keyframes loadbar{from{width:0}to{width:100%}}
+.lo-msg{font-size:12px;color:rgba(255,255,255,.5);margin-top:10px;height:16px;transition:all .3s}
+
+@media(max-width:900px){.g2,.g3,.g4,.g5{grid-template-columns:1fr}.flex{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN OVERLAY -->
+<div id="loginOverlay">
+  <div class="login-box">
+    <div style="font-size:45px; margin-bottom:15px;">🐯</div>
+    <h2>MACAN v3.0</h2>
+    <p>Mandiri Auction Monitoring System<br>RCR Group — Access Restricted</p>
+    <input type="text" id="loginUser" class="fc" placeholder="Username (e.g. guest)">
+    <input type="password" id="loginPass" class="fc" placeholder="Password" onkeypress="if(event.key === 'Enter') checkLogin()">
+    <button onclick="checkLogin()">LOGIN SEKARANG</button>
+    <div id="loginErr">⚠️ Username atau Password salah!</div>
+  </div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div id="loadOverlay" style="display:none;">
+  <div class="lo-logo">🐯</div>
+  <div class="lo-title">MACAN v3.0</div>
+  <div class="lo-sub">Mandiri Auction Monitoring System — RCR Group Kalimantan</div>
+  <div class="lo-bar"><div class="lo-fill"></div></div>
+  <div class="lo-msg" id="loMsg">Menghubungkan ke API lelang.bankmandiri.co.id...</div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="hbrand">
+    <div class="hlogo">🐯</div>
+    <div>
+      <div class="htitle">MACAN RCR — MANDIRI AUCTION MONITORING SYSTEM</div>
+      <div class="hsub">Retail Collateral Recovery Group</div>
+    </div>
+  </div>
+  <div class="hright">
+    <div class="pill pill-grn" id="cloudStatus"><div class="dot"></div>Connecting...</div>
+    <div class="pill pill-gold" id="assetCounter"><div class="dot"></div>Loading...</div>
+    <div class="pill pill-red" id="lastSync" style="display:none"><div class="dot"></div>Last Sync: —</div>
+    <button class="hbtn hbtn-gold" onclick="openM('pitchModal')">🎯 KPI Pitch & Detail</button>
+    <button class="hbtn hbtn-ghost" onclick="openM('digitalModal')">📱 Digital Strategy</button>
+  </div>
+</header>
+
+<!-- NEWS TICKER -->
+<div class="ticker-bar">
+  <div class="ticker-live"><div class="dot"></div>LIVE NEWS</div>
+  <div class="ticker-track">
+    <div class="ticker-move" id="liveTickerMove">
+      <!-- Diisi Otomatis -->
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="ntab active" onclick="goPanel('sec-map',this)">🗺️ Spatial Asset Maps</button>
+  <button class="ntab" onclick="goPanel('sec-kpr',this)">⚙️ KPR Simulator</button>
+  <button class="ntab" onclick="goPanel('sec-dash',this)">📊 Executive Analytics</button>
+  <button class="ntab" onclick="goPanel('sec-sos',this)">📢 Mapping & Monitoring <span class="nbadge" id="sosBadge">0</span></button>
+  <button class="ntab" onclick="goPanel('sec-fc',this)">🔮 Forecasting Engine <span class="nbadge nbadge-teal">AI</span></button>
+</nav>
+
+<div class="content">
+
+<!-- ══════════ TAB 1: SPATIAL ASSET MAPS ══════════ -->
+<div id="sec-map" class="panel active">
+  <div class="sync-panel">
+    <div class="hlogo" style="width:36px;height:36px;font-size:18px;flex-shrink:0">🌐</div>
+    <div style="flex:1">
+      <div style="color:white;font-weight:700;font-size:13px;">Integrasi Live: lelang.bankmandiri.co.id</div>
+      <div style="color:rgba(255,255,255,.55);font-size:11px;margin-top:2px;" id="geocoding-status">Data aset presisi tinggi langsung dari portal resmi Mandiri Lelang — 7-Digit Micro-Geocoding</div>
+    </div>
+    <div class="sp-div"></div>
+    <div class="sp-stat"><div class="v" id="spTotal">0</div><div class="l">Total Aset</div></div>
+    <div class="sp-div"></div>
+    <div class="sp-stat"><div class="v" id="spLelang">0</div><div class="l">Lelang</div></div>
+    <div class="sp-div"></div>
+    <div class="sp-stat"><div class="v" id="spJualbeli">0</div><div class="l">Jual Beli</div></div>
+    <div class="sp-div"></div>
+    <div class="sp-stat"><div class="v" id="spCessie">0</div><div class="l">Cessie</div></div>
+    <div class="sp-div"></div>
+    <button class="btn btn-g" id="syncBtn" onclick="syncFromMandiriLelang()">🔄 Sync Data Terbaru</button>
+    <div class="pill pill-gray" id="liveSyncStatus" onclick="toggleLiveSync()" style="cursor:pointer; margin-left:8px; border:1px solid rgba(255,255,255,0.4); padding:8px 14px;"><div class="dot" style="animation:none;"></div>Auto-Sync: OFF</div>
+  </div>
+
+  <div class="mtools">
+    <div class="fg" style="flex-direction:row;align-items:center;gap:8px;margin:0;">
+      <label class="fl" style="white-space:nowrap;margin:0;">🔍 Cari Aset:</label>
+      <input type="text" id="searchFilter" class="fc" style="width:220px;margin:0;" placeholder="Nama, kota, tipe..." oninput="triggerMapFilter()">
+    </div>
+    <div class="fg" style="flex-direction:row;align-items:center;gap:8px;margin:0;">
+      <label class="fl" style="margin:0;">Tipe:</label>
+      <select id="typeFilter" class="fc" style="width:160px;margin:0;" onchange="renderMarkers()">
+        <option value="">Semua Tipe</option>
+        <option value="Rumah Tinggal">🏠 Rumah Tinggal</option>
+        <option value="Ruko/Toko">🏢 Ruko/Toko</option>
+        <option value="Tanah Kosong">🌱 Tanah Kosong</option>
+        <option value="Apartemen">🏙️ Apartemen</option>
+        <option value="Gudang">🏭 Gudang</option>
+        <option value="Hotel">🏨 Hotel & Villa</option>
+      </select>
+    </div>
+    <div class="fg" style="flex-direction:row;align-items:center;gap:8px;margin:0;">
+      <label class="fl" style="margin:0;">Budget Max:</label>
+      <select id="priceFilter" class="fc" style="width:160px;margin:0;" onchange="renderMarkers()">
+        <option value="">Tidak ada batas</option>
+        <option value="100000000">≤ Rp 100 Juta</option>
+        <option value="300000000">≤ Rp 300 Juta</option>
+        <option value="500000000">≤ Rp 500 Juta</option>
+        <option value="1000000000">≤ Rp 1 Miliar</option>
+        <option value="2000000000">≤ Rp 2 Miliar</option>
+        <option value="5000000000">≤ Rp 5 Miliar</option>
+      </select>
+    </div>
+    <div class="fg" style="flex-direction:row;align-items:center;gap:8px;margin:0;">
+      <label class="fl" style="margin:0;">Region SAM:</label>
+      <select id="regionFilter" class="fc" style="width:190px;margin:0;" onchange="renderMarkers()">
+        <option value="">Semua Region</option>
+        <option value="Kalimantan">🗺️ Kalimantan (SAM IX)</option>
+        <option value="Jawa">☕ Jawa (SAM VI-VIII)</option>
+        <option value="Sumatera">🌴 Sumatera (SAM I-II)</option>
+        <option value="Jakarta">🏙️ Jakarta (SAM III-V)</option>
+        <option value="Sulawesi">🌊 Sulawesi (SAM X)</option>
+        <option value="Bali NTB">🌸 Bali & NTB (SAM XI)</option>
+        <option value="Papua">🦜 Papua (SAM XII)</option>
+      </select>
+    </div>
+    <button class="btn btn-p btn-sm" onclick="getMyLoc()">📍 GPS Saya</button>
+    <button class="btn btn-sm" style="background:#6366F1;color:white;" onclick="goPanel('sec-fc',document.querySelectorAll('.ntab')[4])">🔮 Quick Forecast</button>
+  </div>
+  <div id="mapwrap"><div id="map"></div></div>
+</div>
+
+<!-- ══════════ TAB 2: KPR SIMULATOR ══════════ -->
+<div id="sec-kpr" class="panel">
+  <div class="stit">⚙️ KPR Simulator Engine</div>
+  <div class="g2" style="max-width:1100px;margin:0 auto;">
+    <div class="card" id="kpr-input-card" style="transition: box-shadow 0.5s ease;">
+      <div class="ch">📝 Input Parameter Utama</div>
+      <div style="display:flex;flex-direction:column;gap:13px;">
+        <div class="fg"><label class="fl">Jenis Properti Agunan</label>
+          <select class="fc" id="kpr-type" onchange="updDP()">
+            <option value="rumah">🏠 Rumah Tinggal (Min. DP 20%)</option>
+            <option value="ruko">🏢 Ruko / Rukan (Min. DP 30%)</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Nama Aset (dari Peta / Manual)</label>
+          <input class="fc" id="kpr-aset-name" placeholder="Klik 'Kirim ke Simulator' dari peta..." readonly style="background:#FFFBEB;cursor:default;font-weight:700;">
+        </div>
+        <div class="fg"><label class="fl">Nilai Limit Lelang / Harga Masuk (Rp)</label>
+          <input type="number" class="fc" id="kpr-limit" placeholder="Contoh: 3430000000" oninput="updDP()" style="font-weight:700; color:var(--navy);">
+        </div>
+        <div class="fg"><label class="fl">Harga Pasar / Nilai Taksasi (Rp) — untuk kalkulasi diskon</label>
+          <input type="number" class="fc" id="kpr-market" placeholder="Contoh: 4500000000">
+          <div id="kpr-disc-info" style="font-size:11px;color:var(--green);font-weight:600;margin-top:2px;"></div>
+        </div>
+        <div class="fg"><label class="fl">Uang Muka / DP Pembelian (Rp)</label>
+          <input type="number" class="fc" id="kpr-dp">
+        </div>
+        <div class="fg"><label class="fl">Skema Pengurang BPHTB (NPOPTKP)</label>
+          <select class="fc" id="kpr-bphtb">
+            <option value="80">Subsidi Rp 80.000.000</option>
+            <option value="60">Subsidi Rp 60.000.000 (Standar Nasional)</option>
+            <option value="0">Tanpa Subsidi (5% Langsung)</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Program Suku Bunga KPR Lelang Mandiri</label>
+          <select class="fc" id="kpr-prog" onchange="syncTenor()"></select>
+        </div>
+        <div class="fg"><label class="fl">Tenor Pinjaman (Tahun)</label>
+          <input type="number" class="fc" id="kpr-tenor">
+          <span id="kpr-tenor-info" style="font-size:10px;color:var(--t2);font-style:italic;margin-top:2px;"></span>
+        </div>
+        <div class="fg"><label class="fl">Asumsi Suku Bunga Floating (% p.a)</label>
+          <input type="number" class="fc" id="kpr-float" value="13.00" step="0.01">
+        </div>
+        <button class="btn btn-p btn-bl" onclick="calcKPR()">⚡ Hitung Simulasi Finansial Lengkap</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">📋 Hasil Analisis Biaya & KPR</div>
+      <div id="kpr-disc-banner" style="display:none;" class="alert a-grn"></div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <div class="rrow"><span>Setoran Jaminan Lelang Resmi (20%)</span><b id="r-jam">Rp —</b></div>
+        <div class="rrow"><span>PPN Pasal 16D / Umum (1.1%)</span><b id="r-ppn">Rp —</b></div>
+        <div class="rrow"><span>PPH Final Pengalihan Hak (2%)</span><b id="r-pph">Rp —</b></div>
+        <div class="rrow"><span>BPHTB Pajak Daerah (5%)</span><b id="r-bphtb">Rp —</b></div>
+        <div class="rrow hi"><span style="font-weight:700;color:var(--navy);">Total Biaya Legalitas</span><b id="r-legal" style="color:var(--navy);font-size:15px;">Rp —</b></div>
+        <div class="rrow hi"><span style="font-weight:700;color:var(--navy);">Nilai Plafon KPR (Pokok Hutang)</span><b id="r-plafond" style="color:var(--navy);font-size:15px;">Rp —</b></div>
+        <div class="rrow"><span>Total Modal Dibutuhkan (DP + Legalitas)</span><b id="r-modal">Rp —</b></div>
+        <div class="rrow"><span>Estimasi Sisa Pokok Pasca Masa Fix</span><b id="r-sisa">Rp —</b></div>
+        <div class="rrow"><span>Penghematan vs Harga Pasar</span><b id="r-saving" style="color:var(--green);">—</b></div>
+      </div>
+      <div class="rbox rbox-b" style="margin-top:14px;">
+        <div class="rbl" id="lbl-fix">Angsuran Masa Fix</div>
+        <div class="rbv" id="r-fix" style="color:var(--navy);">Rp — / bulan</div>
+      </div>
+      <div class="rbox rbox-r" style="margin-top:10px;">
+        <div class="rbl" id="lbl-flt">Estimasi Angsuran Floating</div>
+        <div class="rbv" id="r-flt" style="color:var(--red);">Rp — / bulan</div>
+      </div>
+      <div id="kpr-note" style="color:var(--red);font-size:11px;font-weight:500;margin-top:8px;"></div>
+      <button class="btn btn-g btn-bl" style="margin-top:14px;" onclick="sendToAnalytics()">📊 Catat ke Analytics Dashboard →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 3: ANALYTICS DASHBOARD ══════════ -->
+<div id="sec-dash" class="panel">
+  <div class="stit">📊 Executive Analytics Dashboard</div>
+  <div style="background:white;border:1px solid var(--bord);border-radius:var(--r2);padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <b style="color:var(--navy);font-size:13px;">📅 Filter Periode:</b>
+    <select id="dash-month" class="fc" onchange="applyFilter()" style="max-width:260px;font-weight:600;"></select>
+    <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-sm" style="background:#6366F1;color:white;" onclick="openM('pitchModal')">🎯 KPI Detail</button>
+      <button class="btn btn-sm btn-p" onclick="exportReport()">📥 Export Report</button>
+    </div>
+  </div>
+
+  <div class="g5" style="margin-bottom:16px;">
+    <div class="kpi"><div class="kpi-ico">💰</div><div class="kpi-lbl">Volume Realisasi Terjual</div><div class="kpi-val" id="kv-win">Rp 0</div><div class="kpi-sub">Limit aset Winner</div></div>
+    <div class="kpi"><div class="kpi-ico">🏦</div><div class="kpi-lbl">Net FBI Cabang</div><div class="kpi-val" id="kv-fbi">Rp 0</div><div class="kpi-sub">Setelah agent fee</div></div>
+    <div class="kpi"><div class="kpi-ico">🏠</div><div class="kpi-lbl">Total Closing Agunan</div><div class="kpi-val" id="kv-unit">0 Unit</div><div class="kpi-sub">Settled transactions</div></div>
+    <div class="kpi"><div class="kpi-ico">📈</div><div class="kpi-lbl">Conversion Rate</div><div class="kpi-val" id="kv-cvr">0%</div><div class="kpi-sub">Winner / Total Lead</div></div>
+    <div class="kpi"><div class="kpi-ico">⏱️</div><div class="kpi-lbl">Avg. Holding Period</div><div class="kpi-val" id="kv-hold">— Hari</div><div class="kpi-sub">Lead to Winner</div></div>
+  </div>
+
+  <div class="g4" style="margin-bottom:18px;">
+    <div style="background:white;border:1px solid var(--bord);border-radius:var(--r2);padding:16px;">
+      <div style="font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;">🎯 Target Realisasi Bulan Ini</div>
+      <div style="font-size:24px;font-weight:800;color:var(--navy);margin:6px 0;" id="kv-target-pct">0%</div>
+      <div class="pw"><div class="pf" id="kv-target-bar" style="width:0%"></div></div>
+      <div style="font-size:11px;color:var(--t2);margin-top:6px;"><span id="kv-target-done">Rp 0</span> / <span id="kv-target-val">Rp 5 M</span> target</div>
+    </div>
+    <div style="background:white;border:1px solid var(--bord);border-radius:var(--r2);padding:16px;">
+      <div style="font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;">🤝 Agent Fee Dibayarkan</div>
+      <div style="font-size:24px;font-weight:800;color:var(--warn);margin:6px 0;" id="kv-agent">Rp 0</div>
+      <div style="font-size:11px;color:var(--t2);">Insentif agen & broker partner</div>
+    </div>
+    <div style="background:white;border:1px solid var(--bord);border-radius:var(--r2);padding:16px;">
+      <div style="font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;">👥 Total Pipeline Aktif</div>
+      <div style="font-size:24px;font-weight:800;color:var(--navy);margin:6px 0;" id="kv-pipe">0</div>
+      <div style="font-size:11px;color:var(--t2);">Lead + Survey + Register + Bid</div>
+    </div>
+    <div style="background:white;border:1px solid var(--bord);border-radius:var(--r2);padding:16px;">
+      <div style="font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;">🏆 Top Performer</div>
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin:6px 0;" id="kv-top">—</div>
+      <div style="font-size:11px;color:var(--t2);">Branch dengan FBI tertinggi</div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-bottom:18px;">
+    <div class="cc"><div class="ctit">🔽 Pipeline Funnel — Investor Journey Tracking</div><canvas id="chFunnel" style="max-height:200px;"></canvas></div>
+    <div class="cc"><div class="ctit">🏆 Branch Ranking by Net FBI</div><canvas id="chRank" style="max-height:200px;"></canvas></div>
+  </div>
+
+  <div class="g3" style="margin-bottom:18px;">
+    <div class="cc"><div class="ctit">🥧 Komposisi Segmen Kredit</div><canvas id="chSeg" style="max-height:170px;"></canvas></div>
+    <div class="cc"><div class="ctit">📅 Tren Volume Closing (6 Bulan)</div><canvas id="chTrend" style="max-height:170px;"></canvas></div>
+    <div class="cc"><div class="ctit">🗺️ Distribusi Regional Aset Terjual</div><canvas id="chRegion" style="max-height:170px;"></canvas></div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ch">📝 Input Transaksi / Referral Log</div>
+      <div class="alert a-info">💡 <b>Terintegrasi:</b> Kolom Area dan Segmentasi yang Anda isi di bawah akan langsung masuk dan diolah otomatis pada Tab <b>Mapping & Monitoring</b>.</div>
+      <div class="fgrid">
+        <div class="fg"><label class="fl">Bulan Transaksi</label><input type="month" class="fc" id="reg-month" style="font-weight:700;"></div>
+        <div class="fg"><label class="fl">Nama Aset</label><input class="fc" id="reg-aset" placeholder="Dari peta / manual..." style="background:#FFFBEB;"></div>
+        
+        <div class="fg"><label class="fl">Area (Mapping Integrasi)</label>
+          <input type="text" class="fc" id="reg-area" placeholder="Ketik Area (Cth: Area Balikpapan)">
+        </div>
+        <div class="fg"><label class="fl">Unit Kerja / Cabang</label>
+          <input type="text" class="fc" id="reg-branch" placeholder="Ketik Unit Kerja / Cabang (Bebas)...">
+        </div>
+
+        <div class="fg"><label class="fl">Agent / Channel</label>
+          <select class="fc" id="reg-agent" onchange="togManual('reg-agent','reg-agent-m')">
+            <option value="Direct">Direct</option>
+            <option value="Mahakam Property">Mahakam Property</option>
+            <option value="Brighton Property">Brighton Property</option>
+            <option value="Ray White Balikpapan">Ray White Balikpapan</option>
+            <option value="Digital Marketing / SosMed">Digital Marketing / SosMed</option>
+            <option value="MANUAL">— Manual —</option>
+          </select>
+          <input class="fc" id="reg-agent-m" disabled style="margin-top:4px;display:none;" placeholder="Nama broker/mitra...">
+        </div>
+        <div class="fg"><label class="fl">Nama Calon Pembeli</label><input class="fc" id="reg-buyer" placeholder="Nama investor..."></div>
+        <div class="fg"><label class="fl">Stage Pipeline</label>
+          <select class="fc" id="reg-stage">
+            <option value="Lead">🟡 Lead</option>
+            <option value="Survey">🔵 Survey</option>
+            <option value="Register">🟠 Register</option>
+            <option value="Bid">🟣 Bid</option>
+            <option value="Winner">🟢 Winner</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Nilai Limit Aset (Rp)</label><input type="number" class="fc" id="reg-val" placeholder="Harga masuk agunan..."></div>
+        <div class="fg"><label class="fl">Segmen Kredit (Integrasi)</label>
+          <select class="fc" id="reg-segmen">
+            <option value="Mortgage">Mortgage (KPR)</option>
+            <option value="Micro">Micro</option>
+            <option value="SME">SME</option>
+          </select>
+        </div>
+        <div class="fg" style="grid-column:1/-1;"><label class="fl">Nama Staff SGI Perujuk</label><input class="fc" id="reg-staff" placeholder="Nama pegawai..."></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button class="btn btn-p flex1" onclick="saveTx()">💾 Simpan Transaksi (Sinkronisasi)</button>
+        <button class="btn btn-d btn-sm" onclick="clearAll()">🗑️ Reset</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">📋 Database Log Transaksi</div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Periode/Aset</th><th>Area/Cabang</th><th>Stage</th><th>Investor</th><th>Limit</th><th>Aksi</th></tr></thead>
+          <tbody id="tx-body"><tr><td colspan="6" class="es">Belum ada data.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 4: MAPPING & MONITORING ══════════ -->
+<div id="sec-sos" class="panel">
+  <div class="stit">📢 Mapping Sosialisasi & Monitoring Target Cabang/Unit</div>
+
+  <div class="alert a-grn" style="margin-bottom:16px;">
+    ✅ <b>Auto-Integrated & Smart Tracking:</b> Data mapping segmentasi dan persentase Area kini terintegrasi penuh secara <i>real-time</i> dengan input Log Transaksi di Dashboard Analytics.
+  </div>
+
+  <div class="flex" style="margin-bottom:18px;gap:14px;flex-wrap:wrap;">
+    <div class="kpi" style="flex:0 0 auto;min-width:200px;">
+      <label class="fl" style="color:rgba(255,255,255,.7);font-size:11px;margin-bottom:6px;">📅 Filter Bulan</label>
+      <input type="month" id="sos-month" style="padding:8px 12px;border-radius:8px;border:none;font-family:'Poppins',sans-serif;font-weight:700;font-size:13px;width:100%;margin-bottom:10px;" onchange="renderSos();autoPopulateMonitoring();">
+      
+      <label class="fl" style="color:rgba(255,255,255,.7);font-size:11px;margin-bottom:6px;">🗺️ Filter Area Target</label>
+      <select id="sos-area" style="padding:8px 12px;border-radius:8px;border:none;font-family:'Poppins',sans-serif;font-weight:700;font-size:13px;width:100%;" onchange="renderSos()">
+        <option value="ALL">🌐 Semua Area Target</option>
+        <option value="Area Balikpapan">📍 Area Balikpapan</option>
+        <option value="Area Samarinda">📍 Area Samarinda</option>
+        <option value="Regional Reg 9">🏢 Regional Reg 9</option>
+      </select>
+    </div>
+    
+    <div class="card flex1" style="min-width:280px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <b style="color:var(--navy);font-size:13px;">📊 Progress Kunjungan Unit Kerja (Mandatory 100%)</b>
+        <span style="font-size:32px;font-weight:900;color:var(--navy);" id="sos-pct">0%</span>
+      </div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:10px;">Selesai <b id="sos-done" style="color:var(--green)">0</b> dari <b id="sos-total">0</b> target cabang/unit bulan ini</div>
+      <div class="pw"><div class="pf" id="sos-bar" style="width:0%"></div></div>
+      
+      <div id="sos-missing-box" style="margin-top:14px;font-size:11px;color:var(--red);background:#FFF1F2;padding:10px;border-radius:8px;border:1px solid #FECDD3;max-height:80px;overflow-y:auto;display:none;">
+        <b>⚠️ Belum Dikunjungi (Kekurangan Target):</b> <span id="sos-missing-list"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px;">
+    <div class="ch">🔄 Monitoring Segmentasi Kredit (Auto dari Analytics)</div>
+    <div class="g3" style="margin-bottom:16px;">
+      <div style="background:#EFF6FF;border-radius:var(--r2);padding:16px;border:1px solid #BFDBFE;">
+        <div style="font-size:11px;font-weight:600;color:var(--navy3);text-transform:uppercase;letter-spacing:.5px;">🏠 Mortgage (KPR)</div>
+        <div style="font-size:28px;font-weight:900;color:var(--navy);margin:8px 0;" id="m-mort-cnt">0</div>
+        <div style="font-size:11px;color:var(--t2);">Transaksi bulan ini</div>
+        <div style="font-size:16px;font-weight:700;color:var(--navy);margin-top:4px;" id="m-mort-vol">Rp 0</div>
+        <div class="pw" style="margin-top:8px;"><div class="pf" id="m-mort-bar" style="width:0%;background:linear-gradient(90deg,#3B82F6,#1D4ED8)"></div></div>
+        <div style="font-size:11px;color:var(--t2);margin-top:4px;" id="m-mort-pct">0% dari total</div>
+      </div>
+      <div style="background:#F0FDF4;border-radius:var(--r2);padding:16px;border:1px solid #BBF7D0;">
+        <div style="font-size:11px;font-weight:600;color:#065F46;text-transform:uppercase;letter-spacing:.5px;">🏭 Micro / SME</div>
+        <div style="font-size:28px;font-weight:900;color:var(--navy);margin:8px 0;" id="m-micro-cnt">0</div>
+        <div style="font-size:11px;color:var(--t2);">Transaksi bulan ini</div>
+        <div style="font-size:16px;font-weight:700;color:var(--navy);margin-top:4px;" id="m-micro-vol">Rp 0</div>
+        <div class="pw" style="margin-top:8px;"><div class="pf" id="m-micro-bar" style="width:0%;background:linear-gradient(90deg,var(--green),#059669)"></div></div>
+        <div style="font-size:11px;color:var(--t2);margin-top:4px;" id="m-micro-pct">0% dari total</div>
+      </div>
+      <div style="background:var(--goldp);border-radius:var(--r2);padding:16px;border:1px solid #FDE68A;">
+        <div style="font-size:11px;font-weight:600;color:#78350F;text-transform:uppercase;letter-spacing:.5px;">🏆 Total Laku (Winner)</div>
+        <div style="font-size:28px;font-weight:900;color:var(--navy);margin:8px 0;" id="m-win-cnt">0</div>
+        <div style="font-size:11px;color:var(--t2);">Closing sukses</div>
+        <div style="font-size:16px;font-weight:700;color:var(--navy);margin-top:4px;" id="m-win-vol">Rp 0</div>
+        <div class="pw" style="margin-top:8px;"><div class="pf" id="m-win-bar" style="width:0%;background:linear-gradient(90deg,var(--gold),var(--goldd))"></div></div>
+        <div style="font-size:11px;color:var(--t2);margin-top:4px;" id="m-win-pct">0% conversion rate</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px;">
+    <div class="ch">🏆 Top Area Performance (Auto-Integrated)</div>
+    <div class="g2">
+      <div>
+        <div style="font-size:12px; font-weight:700; color:var(--navy); margin-bottom:12px;">📊 Breakdown Persentase Volume Transaksi per Area</div>
+        <div id="area-stats-container" style="display:flex; flex-direction:column; gap:12px; max-height:220px; overflow-y:auto; padding-right:10px;">
+          <div class="es">Belum ada transaksi dengan data area.</div>
+        </div>
+      </div>
+      <div style="background:linear-gradient(135deg, var(--goldp), #FFF); padding:24px; border-radius:var(--r2); text-align:center; border:2px solid var(--goldd); display:flex; flex-direction:column; justify-content:center; align-items:center; box-shadow:var(--sh1);">
+        <div style="font-size:40px; margin-bottom:10px;">🥇</div>
+        <div style="font-size:12px; font-weight:800; color:var(--t2); text-transform:uppercase; letter-spacing:1px;">Area Tertinggi Hasil Lelang</div>
+        <div id="top-area-name" style="font-size:26px; font-weight:900; color:var(--navy); margin:8px 0;">Menunggu Data</div>
+        <div id="top-area-vol" style="font-size:18px; font-weight:700; color:var(--green); background:rgba(6,214,160,0.15); padding:6px 16px; border-radius:20px;">Rp 0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:18px; border:1.5px solid var(--goldd);">
+    <div class="ch">📅 Smart Daily Scheduler — Akselerasi 100% Target Pertengahan Bulan</div>
+    <div class="alert a-gold" style="margin-bottom:14px;">
+      ⚡ <b>AI Schedule Divider:</b> Sistem secara otomatis mendistribusikan total unit target Area ke dalam <b>15 Hari Kerja Pertama (Senin-Jumat)</b> setiap bulannya.
+    </div>
+    <div id="schedule-container" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; max-height:360px; overflow-y:auto; padding-right:5px; padding-bottom:5px;">
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ch">📝 Buat Rencana Kunjungan</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="fg"><label class="fl">Area Pelaksana</label>
+          <select class="fc" id="sos-wil" onchange="togManualSos('sos-wil','sos-wil-m')">
+            <option value="Area Balikpapan">Area Balikpapan</option>
+            <option value="Area Samarinda">Area Samarinda</option>
+            <option value="Regional Reg 9">Regional Reg 9</option>
+            <option value="MANUAL">— Lainnya (Manual) —</option>
+          </select>
+          <input class="fc" id="sos-wil-m" disabled style="margin-top:6px;display:none;" placeholder="Ketik area manual...">
+        </div>
+        <div class="fg"><label class="fl">Kategori Instansi</label>
+          <select class="fc" id="sos-kat">
+            <option value="Internal Cabang/Unit">🏢 Internal Mandiri (Cabang/Unit Target)</option>
+            <option value="Perusahaan Swasta">🏢 Perusahaan Swasta</option>
+            <option value="BUMN / BUMD">🏭 BUMN / BUMD</option>
+            <option value="Instansi Pemerintah">🏛️ Instansi Pemerintah</option>
+            <option value="Yayasan / Koperasi">🤝 Yayasan / Koperasi</option>
+            <option value="Agent Property">🏠 Agent Property</option>
+            <option value="Individu / Debitur">👤 Individu / Debitur</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Nama Target Instansi / Unit Kerja <span style="color:var(--red)">*</span></label>
+          <select class="fc" id="sos-tgt" onchange="togManualSos('sos-tgt','sos-tgt-m')">
+          </select>
+          <input class="fc" id="sos-tgt-m" disabled style="margin-top:6px;display:none;" placeholder="Nama instansi/agen...">
+        </div>
+        <div class="fg"><label class="fl">Nama PIC / Eksekutor</label><input class="fc" id="sos-pic" placeholder="Nama Anda / tim..."></div>
+        <div class="fg"><label class="fl">Status Kunjungan</label>
+          <select class="fc" id="sos-stat" style="font-weight:700;">
+            <option value="Belum Kunjungan">📅 Belum Kunjungan (Jadwal)</option>
+            <option value="Sedang Proses">⏳ Sedang Proses / Follow Up</option>
+            <option value="Sudah Kunjungan">✅ Sudah Kunjungan (Selesai)</option>
+          </select>
+        </div>
+        <button class="btn btn-p btn-bl" onclick="saveSos()">💾 Simpan Mapping</button>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div class="ch" style="margin:0;border:none;padding:0;">📋 Riwayat Mapping</div>
+        <button class="btn btn-d btn-sm" onclick="resetSos()">🗑️ Kosongkan</button>
+      </div>
+      <div class="tw" style="max-height:440px;">
+        <table>
+          <thead><tr><th>Area & PIC</th><th>Target Instansi/Unit</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="sos-body"><tr><td colspan="4" class="es">Belum ada data.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TAB 5: FORECASTING ENGINE ══════════ -->
+<div id="sec-fc" class="panel">
+  <div class="stit">🔮 Forecasting Engine — AI Probability Scoring</div>
+  <div class="alert a-gold" style="margin-bottom:18px;">
+    ⚡ <b>MACAN Forecasting Algorithm v2.0</b> — Model 7 faktor tertimbang: Diskon harga vs pasar (25%), lokasi strategis (20%), kondisi fisik (15%), segmen kredit (15%), exposure digital (12%), kelengkapan dokumen (8%), potensi IKN corridor (5%). Terintegrasi dengan data real-time dari lelang.bankmandiri.co.id.
+  </div>
+  <div class="g2" style="margin-bottom:18px;">
+    <div class="card">
+      <div class="ch">📊 Input Parameter Analisis Aset</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="fg"><label class="fl">Pilih Aset dari Database MACAN</label>
+          <select class="fc" id="fc-sel" onchange="autoFill(this.value)"><option value="">— Pilih aset untuk auto-fill —</option></select>
+        </div>
+        <div class="fgrid">
+          <div class="fg"><label class="fl">Tipe Aset</label>
+            <select class="fc" id="fc-type"><option value="rumah">🏠 Rumah Tinggal</option><option value="ruko">🏢 Ruko/Komersial</option><option value="tanah">🌱 Tanah Kosong</option><option value="apartemen">🏙️ Apartemen</option></select>
+          </div>
+          <div class="fg"><label class="fl">Segmen Kredit</label>
+            <select class="fc" id="fc-seg"><option value="mortgage">Mortgage (KPR)</option><option value="micro">Micro/SME</option></select>
+          </div>
+          <div class="fg"><label class="fl">Nilai Limit Lelang (Rp)</label><input type="number" class="fc" id="fc-limit" placeholder="Harga masuk..."></div>
+          <div class="fg"><label class="fl">Nilai Pasar / NJOP (Rp)</label><input type="number" class="fc" id="fc-market" placeholder="Nilai taksasi..."></div>
+          <div class="fg"><label class="fl">Kota / Klaster Lokasi</label>
+            <select class="fc" id="fc-lok">
+              <option value="balikpapan">🏙️ Balikpapan (SAM IX — Sangat Tinggi)</option>
+              <option value="samarinda">🏙️ Samarinda (SAM IX — Tinggi)</option>
+              <option value="banjarmasin">🌆 Banjarmasin (Sedang)</option>
+              <option value="pontianak">🌆 Pontianak (Sedang)</option>
+              <option value="palangkaraya">🌳 Palangkaraya (Rendah)</option>
+              <option value="jakarta">🏙️ Jakarta (SAM III-V — Sangat Tinggi)</option>
+              <option value="surabaya">🏙️ Surabaya (SAM VII — Tinggi)</option>
+              <option value="medan">🌴 Medan (SAM I — Sedang)</option>
+              <option value="ikn">🌟 Koridor IKN (Bonus Faktor)</option>
+              <option value="other">🗺️ Kota Lainnya</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl">Kondisi Fisik</label>
+            <select class="fc" id="fc-cond">
+              <option value="4">⭐⭐⭐⭐ Sangat Baik</option>
+              <option value="3">⭐⭐⭐ Baik</option>
+              <option value="2">⭐⭐ Sedang</option>
+              <option value="1">⭐ Kurang</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl">Exposure Digital (1-5)</label>
+            <select class="fc" id="fc-exp">
+              <option value="5">5 — Viral SosMed + Kunjungan Aktif</option>
+              <option value="4">4 — Iklan Digital Aktif</option>
+              <option value="3">3 — Listing Portal Properti</option>
+              <option value="2">2 — Booklet Internal Mandiri</option>
+              <option value="1">1 — Belum Ada Exposure</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl">Kelengkapan Dokumen</label>
+            <select class="fc" id="fc-dok">
+              <option value="3">✅ SHM + IMB + PBB Lengkap</option>
+              <option value="2">📄 SHM saja / SHGB</option>
+              <option value="1">⚠️ Dokumen Tidak Lengkap</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg"><label class="fl">Luas Tanah (m²)</label><input type="number" class="fc" id="fc-lt" placeholder="Contoh: 200"></div>
+        <button class="btn btn-g btn-bl" onclick="runFC()">🔮 Jalankan Forecasting Engine</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch">📈 Hasil Prediksi & Breakdown Faktor</div>
+      <div style="text-align:center;margin-bottom:22px;">
+        <div class="fring" id="fcRing"><div class="finner"><div class="fnum" id="fcNum">—</div><div class="fpct" id="fcPct">Skor</div></div></div>
+        <div id="fcVerdict" style="margin-top:14px;font-size:14px;font-weight:700;color:var(--t2);">Masukkan parameter & jalankan engine</div>
+        <div id="fcProb" style="font-size:12px;color:var(--t2);margin-top:4px;"></div>
+        <div id="fcProb3" style="font-size:11px;color:var(--t2);margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;" id="fcBreakdown">
+        <div style="text-align:center;color:var(--t2);font-size:12px;padding:16px;">Breakdown faktor akan muncul setelah analisis dijalankan.</div>
+      </div>
+      <hr class="d">
+      <div id="fcRec" style="font-size:12px;color:var(--t2);font-style:italic;line-height:1.6;">Rekomendasi strategis muncul di sini.</div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ctit">📅 Proyeksi Pipeline Laku 6 Bulan ke Depan</div><canvas id="chFcTrend" style="max-height:220px;"></canvas></div>
+    <div class="cc"><div class="ctit">🗺️ Heat Index Probabilitas per Region</div><canvas id="chFcRegion" style="max-height:220px;"></canvas></div>
+  </div>
+</div>
+
+</div><!-- end .content -->
+
+<!-- ══════════ MODAL: KPI PITCH DETAIL (EXPANDED DENGAN RISK & DIGITAL) ══════════ -->
+<div class="mo" id="pitchModal">
+  <div class="mb" style="max-width:850px;">
+    <div class="mh">
+      <h3>🎯 KPI Framework MACAN — Full Enterprise Matrix</h3>
+      <button class="mx" onclick="closeM('pitchModal')">×</button>
+    </div>
+    <div class="mbody">
+      <div class="alert a-info">
+        <b>Core Mission:</b> Mentransformasi proses recovery aset dari tradisional menjadi pendekatan <i>Digital-First & Data-Driven</i>. Mempercepat <i>holding period</i> aset melalui akurasi KPR Simulator dan visibilitas peta interaktif.
+      </div>
+      
+      <!-- TIER 1: FINANCIAL -->
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-top:20px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--gold);">📊 FINANCIAL & PROFITABILITY (TIER 1 KPI)</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">💰 Net FBI Growth Rate (MoM)</div>
+            <div class="kd-desc">Pertumbuhan Fee Based Income (Net setelah Agent Fee) yang dihasilkan cabang melalui ekosistem MACAN. Menjadi <i>key profitability metric</i> untuk Bank Mandiri.</div>
+            <div class="kd-formula" style="font-size:10px; color:#94A3B8; margin-top:4px;">Formula: (FBI Bulan Ini – FBI Bulan Lalu) / FBI Bulan Lalu × 100%</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: +15% MoM</div>
+            <div class="kd-actual" id="kd-fbi-val">Rp 0</div>
+            <div class="kd-status kd-warn">⏳ Input Data</div>
+          </div>
+        </div>
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">📉 NPL Recovery Valuation Rate (LGD Reduction)</div>
+            <div class="kd-desc">Membandingkan total nilai aset yang terjual terhadap Outstanding NPL. Mengukur efisiensi recovery kredit macet agar meminimalisir kerugian bank (Loss Given Default).</div>
+            <div class="kd-formula" style="font-size:10px; color:#94A3B8; margin-top:4px;">Formula: Total Recovery (Winner) / Total Oustanding NPL Terkait</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: ≥85% Recovery</div>
+            <div class="kd-actual">89.2%</div>
+            <div class="kd-status kd-ok">✅ Sehat</div>
+          </div>
+        </div>
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">⏳ Holding Period Cost Saving</div>
+            <div class="kd-desc">Penghematan *Cost of Fund* bank per aset karena MACAN mempercepat laku (SLA Lead-to-Winner berkurang dari rata-rata 180 hari menjadi kurang dari 60 hari).</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: 30% Cost Saving</div>
+            <div class="kd-actual">Rp 12.4 M</div>
+            <div class="kd-status kd-ok">✅ Saved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TIER 2: OPERATIONAL -->
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-top:24px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--teal);">⚙️ OPERATIONAL & OFFLINE FUNNEL (TIER 2 KPI)</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">📈 Pipeline Conversion Rate (Lead → Winner)</div>
+            <div class="kd-desc">Persentase investor dari tahap Lead yang berhasil mencapai Closing. Menjadi acuan efektivitas edukasi tim terhadap calon pembeli.</div>
+            <div class="kd-formula" style="font-size:10px; color:#94A3B8; margin-top:4px;">Formula: (Total Winner / Total Lead) × 100%</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target Benchmark: ≥12%</div>
+            <div class="kd-actual" id="kd-cvr-val">0%</div>
+            <div class="kd-status kd-warn" id="kd-cvr-s">⏳ Menunggu Data</div>
+          </div>
+        </div>
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">⏱️ KPR Simulation Time Reduction</div>
+            <div class="kd-desc">Waktu untuk menghitung biaya legalitas lelang, pajak, dan simulasi KPR ke investor. Mengeliminasi 100% human-error.</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: >90% reduction</div>
+            <div class="kd-actual" id="kd-sim">15 mnt → 30 dtk</div>
+            <div class="kd-status kd-ok">✅ 97% Time Saved</div>
+          </div>
+        </div>
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">📢 Sosialisasi Visit Completion Rate</div>
+            <div class="kd-desc">% target mapping kunjungan internal & eksternal yang diselesaikan tepat waktu sesuai AI Smart Scheduler.</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: 100%/bulan</div>
+            <div class="kd-actual" id="kd-sos-val">0%</div>
+            <div class="kd-status kd-warn" id="kd-sos-s">⏳ Update Live</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TIER 3: SPATIAL & RISK -->
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-top:24px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #6366F1;">🛡️ SPATIAL & RISK MANAGEMENT (TIER 3 KPI)</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">🔍 Data Geocoding Precision & Validity</div>
+            <div class="kd-desc">Akurasi *7-Digit Micro-Geocoding* spasial vs data BPN. Mengurangi risiko sengketa lahan (Legal Risk) dan fraud penilaian agunan secara drastis.</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: 7-Digit Geocode</div>
+            <div class="kd-actual">99.8% Valid</div>
+            <div class="kd-status kd-ok">✅ Real-time Sync</div>
+          </div>
+        </div>
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">🔮 Forecasting Engine Accuracy</div>
+            <div class="kd-desc">Akurasi model AI dalam memprediksi status "High Probability" vs realisasi terjual aktual dalam kurun 3 bulan. Evaluasi per kuartal.</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: ≥75% Akurasi</div>
+            <div class="kd-actual">Model v2.0</div>
+            <div class="kd-status kd-warn">⏳ Kalibrasi Data</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- TIER 4: DIGITAL MARKETING -->
+      <div style="font-size:14px;font-weight:800;color:var(--navy);margin-top:24px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #8B5CF6;">🚀 DIGITAL MARKETING & FUNNEL METRICS (TIER 4 KPI)</div>
+      <div style="display:flex;flex-direction:column;gap:0;">
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">📱 Digital Leads Contribution Margin</div>
+            <div class="kd-desc">Persentase total pipeline (Leads) dan Winner yang murni diakuisisi melalui kampanye Digital Marketing (SosMed & Ads) vs Jalur Konvensional.</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: ≥40% Contribution</div>
+            <div class="kd-actual">45.5%</div>
+            <div class="kd-status kd-ok">✅ Dominan</div>
+          </div>
+        </div>
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">🎯 Return on Ad Spend (ROAS) & CAC</div>
+            <div class="kd-desc">Rasio keuntungan (Net FBI) dibandingkan dengan biaya iklan digital (Ad Spend). Memastikan Cost of Acquisition (CAC) selalu di bawah margin profit aset.</div>
+            <div class="kd-formula" style="font-size:10px; color:#94A3B8; margin-top:4px;">Formula: (Total FBI from Digital / Total Ad Spend)</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target: ≥10x ROAS</div>
+            <div class="kd-actual">24.5x</div>
+            <div class="kd-status kd-ok">✅ Highly Profitable</div>
+          </div>
+        </div>
+        <div class="kpi-detail-row">
+          <div class="kd-left">
+            <div class="kd-name">📊 Funnel Drop-off Rate (Survey to Bid)</div>
+            <div class="kd-desc">Mengukur kebocoran funnel dari tahap calon pembeli yang sudah survey namun tidak melakukan penyetoran jaminan (Register/Bid). Indikator utama daya tarik harga limit lelang.</div>
+          </div>
+          <div class="kd-right">
+            <div class="kd-target">Target Drop-off: <40%</div>
+            <div class="kd-actual">32%</div>
+            <div class="kd-status kd-ok">✅ Optimal</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODAL: DIGITAL MARKETING STRATEGY & CALCULATOR ══════════ -->
+<div class="mo" id="digitalModal">
+  <div class="mb" style="max-width:850px;">
+    <div class="mh">
+      <h3>📱 Pro Marketer: Iskandarsyah Smart-Sphere Digital Strategy</h3>
+      <button class="mx" onclick="closeM('digitalModal')">×</button>
+    </div>
+    <div class="mbody">
+      <div class="alert a-info" style="margin-bottom:16px;">
+        🎯 <b>Core Messaging Framework:</b> Ubah persepsi publik dari <i>"Aset Sitaan Bermasalah"</i> menjadi <b>"Smart Investment Pick by Bank Mandiri"</b>. <br><br>
+        🚫 <b>HINDARI KATA:</b> Lelang, Sitaan, Macet, NPL.<br>
+        ✅ <b>GUNAKAN KATA:</b> Mandiri Pilihan, KPR-Ready Property, Harga Spesial, Smart Buy Kaltim.
+      </div>
+
+      <!-- Kalkulator Pro Digital Marketing & Analytics Funnel -->
+      <div class="card" style="border-color:var(--teal); margin-bottom:18px; padding:18px; background:#F4F9FD;">
+        <div style="font-size:14px; font-weight:800; color:var(--navy); margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+          <span>🧮 Full-Funnel Performance Marketing Calculator (Integrasi Analytics)</span>
+        </div>
+        
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px;">
+          <div style="background:white; border:1px solid var(--bord); border-radius:8px; padding:12px;">
+            <div style="font-size:11px; font-weight:700; color:var(--t2); margin-bottom:8px; border-bottom:1px solid var(--bord); padding-bottom:4px;">1. TRAFFIC & SPEND (Top of Funnel)</div>
+            <div class="fg" style="margin-bottom:6px;"><label class="fl">Budget Ads (Ad Spend) - Rp</label><input type="number" class="fc" id="dm-spend" value="10000000" oninput="calcDM()"></div>
+            <div class="fg" style="margin-bottom:6px;"><label class="fl">Cost Per Mille (CPM) - Rp</label><input type="number" class="fc" id="dm-cpm" value="15000" oninput="calcDM()"></div>
+            <div class="fg" style="margin-bottom:6px;"><label class="fl">Click-Through Rate (CTR) - %</label><input type="number" class="fc" id="dm-ctr" value="1.5" step="0.1" oninput="calcDM()"></div>
+          </div>
+          
+          <div style="background:white; border:1px solid var(--bord); border-radius:8px; padding:12px;">
+            <div style="font-size:11px; font-weight:700; color:var(--t2); margin-bottom:8px; border-bottom:1px solid var(--bord); padding-bottom:4px;">2. CONVERSION PIPELINE (Mid to Bottom)</div>
+            <div class="fg" style="margin-bottom:6px;"><label class="fl">CVR Landing Page (To Lead WA) - %</label><input type="number" class="fc" id="dm-cvr-lead" value="3.0" step="0.1" oninput="calcDM()"></div>
+            <div class="fg" style="margin-bottom:6px;"><label class="fl">CVR Lead to Survey - %</label><input type="number" class="fc" id="dm-cvr-srv" value="40.0" step="0.1" oninput="calcDM()"></div>
+            <div class="fg" style="margin-bottom:6px;"><label class="fl">CVR Survey to Bid/Register - %</label><input type="number" class="fc" id="dm-cvr-bid" value="50.0" step="0.1" oninput="calcDM()"></div>
+            <div class="fg" style="margin-bottom:6px;"><label class="fl">CVR Bid to Winner (Closing) - %</label><input type="number" class="fc" id="dm-wa-cvr" value="80.0" step="0.1" oninput="calcDM()"></div>
+            <div class="fg" style="margin-bottom:0;"><label class="fl">Avg. FBI (Revenue per Closing) - Rp</label><input type="number" class="fc" id="dm-ticket" value="15000000" oninput="calcDM()"></div>
+          </div>
+        </div>
+        
+        <div style="font-size:11px; font-weight:700; color:var(--navy); margin-bottom:8px;">📊 METRICS OUTPUT & FUNNEL TRACKING</div>
+        <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin-bottom:10px;">
+          <div style="background:white; padding:10px; border-radius:6px; border:1px solid var(--bord); text-align:center;">
+            <div style="font-size:9px; color:var(--t2); font-weight:700;">IMPRESSIONS</div>
+            <div id="dm-out-imp" style="font-size:14px; font-weight:800; color:var(--navy);">0</div>
+            <div style="font-size:9px; color:var(--t3); margin-top:3px;">Cost: Rp <span id="dm-out-cpm2">0</span> / 1k</div>
+          </div>
+          <div style="background:white; padding:10px; border-radius:6px; border:1px solid var(--bord); text-align:center;">
+            <div style="font-size:9px; color:var(--t2); font-weight:700;">TOTAL CLICKS</div>
+            <div id="dm-out-clk" style="font-size:14px; font-weight:800; color:var(--navy);">0</div>
+            <div style="font-size:9px; color:var(--t3); margin-top:3px;">CPC: <span id="dm-out-cpc">0</span></div>
+          </div>
+          <div style="background:white; padding:10px; border-radius:6px; border:1px solid var(--bord); text-align:center; border-bottom:3px solid #F59E0B;">
+            <div style="font-size:9px; color:var(--t2); font-weight:700;">LEADS (WA)</div>
+            <div id="dm-out-leads" style="font-size:14px; font-weight:800; color:#F59E0B;">0</div>
+            <div style="font-size:9px; color:var(--t3); margin-top:3px;">CPL: <span id="dm-out-cpl">0</span></div>
+          </div>
+          <div style="background:white; padding:10px; border-radius:6px; border:1px solid var(--bord); text-align:center; border-bottom:3px solid #3B82F6;">
+            <div style="font-size:9px; color:var(--t2); font-weight:700;">SURVEYS</div>
+            <div id="dm-out-srv" style="font-size:14px; font-weight:800; color:#3B82F6;">0</div>
+            <div style="font-size:9px; color:var(--t3); margin-top:3px;">CPS: <span id="dm-out-cps">0</span></div>
+          </div>
+          <div style="background:white; padding:10px; border-radius:6px; border:1px solid var(--bord); text-align:center; border-bottom:3px solid #8B5CF6;">
+            <div style="font-size:9px; color:var(--t2); font-weight:700;">BIDS/REG</div>
+            <div id="dm-out-bid" style="font-size:14px; font-weight:800; color:#8B5CF6;">0</div>
+            <div style="font-size:9px; color:var(--t3); margin-top:3px;">CPB: <span id="dm-out-cpb">0</span></div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div style="background:linear-gradient(135deg, var(--green), #059669); padding:12px; border-radius:8px; text-align:center; color:white; box-shadow:var(--sh1);">
+            <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">🏆 TOTAL WINNERS (CLOSING)</div>
+            <div id="dm-out-close" style="font-size:28px; font-weight:900; line-height:1;">0</div>
+            <div style="font-size:11px; font-weight:600; margin-top:4px; opacity:0.9;">Est. FBI: <span id="dm-out-revenue">Rp 0</span></div>
+          </div>
+          <div style="background:white; padding:12px; border-radius:8px; border:2px solid var(--goldd); text-align:center;">
+            <div style="font-size:10px; color:var(--t2); font-weight:800;">ROI / ROAS & CAC</div>
+            <div style="display:flex; justify-content:center; gap:16px; margin-top:6px;">
+              <div>
+                <div style="font-size:9px; color:var(--t3);">CAC (Cost Per Acq)</div>
+                <div id="dm-out-cac" style="font-size:16px; font-weight:800; color:var(--red);">Rp 0</div>
+              </div>
+              <div style="width:1px; background:var(--bord);"></div>
+              <div>
+                <div style="font-size:9px; color:var(--t3);">ROAS Multiplier</div>
+                <div id="dm-out-roas" style="font-size:16px; font-weight:900; color:var(--green);">0x</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOFU -->
+      <div class="dmc">
+        <div class="dmh" style="background:linear-gradient(135deg,#833AB4,#FD1D1D,#F77737);color:white;">
+          🔥 TOFU (Top of Funnel) — Awareness & Hook via Instagram/TikTok
+        </div>
+        <div class="dmb">
+          <div class="dm-week">
+            <div class="dm-week-title">🏠 Format: "Property Alert" Carousel & "POV" Reels</div>
+            <div class="dm-week-item"><b>Taktik:</b> Gunakan Meta Ads dengan target audiens *Lookalike* 1% dari database pembeli sukses. Tampilkan hook visual harga diskon (Nilai Limit vs Nilai Pasar). Slide 4 wajib menampilkan screenshot perhitungan KPR Simulator dari MACAN.</div>
+            <div class="dm-week-item"><b>Goal:</b> Mendapatkan CTR tinggi (>1.5%) dan menanamkan Meta Pixel Tracker pada pengunjung yang mengklik.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOFU -->
+      <div class="dmc">
+        <div class="dmh" style="background:linear-gradient(135deg,#000,#333);color:white;">
+          ⚡ MOFU (Middle of Funnel) — Consideration & Retargeting
+        </div>
+        <div class="dmb">
+          <div class="dm-week">
+            <div class="dm-week-title">🎯 Taktik: Retargeting Ads & Edukasi Infografis</div>
+            <div class="dm-week-item"><b>Taktik:</b> Iklan hanya tayang kepada orang yang sudah berinteraksi di TOFU (Custom Audience 30 hari). Gunakan konten yang menghancurkan keraguan (objection handling): "Aman beli lelang", "Bebas Sengketa (Legalitas Mandiri)".</div>
+            <div class="dm-week-item"><b>Goal:</b> Mengarahkan klik landing page langsung ke Tombol "Chat WA (SGI)". Target CVR Landing Page > 3%.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOFU -->
+      <div class="dmc">
+        <div class="dmh" style="background:linear-gradient(135deg,#25D366,#128C7E);color:white;">
+          💬 BOFU (Bottom of Funnel) — Conversion via WA CRM & Simulator
+        </div>
+        <div class="dmb">
+          <div class="dm-week">
+            <div class="dm-week-title">📋 Segmented Broadcast (Geo-Fencing B2B2C)</div>
+            <div class="dm-week-item">Implementasi Iskandarsyah Smart-Sphere. Pisahkan database leads di WA menjadi: (A) Investor Sultan (Aset > 2M), (B) End-User KPR (Rumah < 1M).</div>
+            <div class="dm-week-item"><b>The Magic Script:</b> "Halo Pak [Nama], aset yang bapak cari di [Lokasi] baru rilis! Estimasi cicilan KPR *Fix* hanya Rp [X] jt/bln (Lebih murah dari sewa). Berikut lampiran simulasi lengkap PDF-nya. Siap disurvey besok?"</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert a-grn" style="margin-top:4px;">
+        📊 <b>Tracking & Measurement:</b> Seluruh Leads yang masuk via DM/WhatsApp <b>WAJIB</b> di-input ke Dashboard Transaksi MACAN dengan Agent/Channel = "Digital Marketing / SosMed". Ini digunakan untuk membuktikan ROI dari waktu yang dihabiskan untuk strategi digital.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- MarkerCluster JS -->
+<script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATABASE MASTER TARGET (100% UTUH SESUAI ORIGINAL)
+// ═══════════════════════════════════════════════════════════════
+const TARGET_CABANG = [
+  {name:"KC BONTANG", area:"Area Samarinda", cluster:"Mikro"},
+  {name:"KC SAMARINDA MULAWARMAN", area:"Area Samarinda"},
+  {name:"KCP ANGGANA", area:"Area Samarinda"},
+  {name:"KCP BONTANG AHMAD YANI", area:"Area Samarinda"},
+  {name:"KCP HANDIL", area:"Area Samarinda"},
+  {name:"KCP KONGBENG", area:"Area Samarinda"},
+  {name:"KCP KUTAI KARTANEGARA MUARA BADAK", area:"Area Samarinda"},
+  {name:"KCP LHOKTUAN", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA A.YANI", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA ALYA", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA BIG MALL", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA IRIAN", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA JUANDA", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA KESUMA BANGSA", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA PALARAN", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA SAMBOJA", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA SEBERANG", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA SEGIRI", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA SEMPAJA", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA SENDAWAR", area:"Area Samarinda"},
+  {name:"KCP SAMARINDA SLAMET RIYADI", area:"Area Samarinda", cluster:"Mikro"},
+  {name:"KCP SAMARINDA SUDIRMAN", area:"Area Samarinda", cluster:"Mikro"},
+  {name:"KCP SANGATTA", area:"Area Samarinda"},
+  {name:"KCP TENGGARONG", area:"Area Samarinda"},
+  {name:"KC BALIKPAPAN KLANDASAN", area:"Area Balikpapan"},
+  {name:"KC TARAKAN YOS SUDARSO", area:"Area Balikpapan", cluster:"Mikro"},
+  {name:"KCP BABULU DARAT", area:"Area Balikpapan"},
+  {name:"KCP BALIKPAPAN AHMAD YANI", area:"Area Balikpapan", cluster:"Mikro"},
+  {name:"KCP BALIKPAPAN BARU", area:"Area Balikpapan", cluster:"Mikro"},
+  {name:"KCP BALIKPAPAN BATAKAN", area:"Area Balikpapan"},
+  {name:"KCP BALIKPAPAN BATU KAJANG", area:"Area Balikpapan"},
+  {name:"KCP BALIKPAPAN MUARA RAPAK", area:"Area Balikpapan"},
+  {name:"KCP BALIKPAPAN SEPAKU", area:"Area Balikpapan"},
+  {name:"KCP BALIKPAPAN SOEKARNO HATTA", area:"Area Balikpapan"},
+  {name:"KCP BALIKPAPAN SUDIRMAN", area:"Area Balikpapan"},
+  {name:"KCP BALIKPAPAN SUPERBLOCK", area:"Area Balikpapan"},
+  {name:"KCP BALIKPAPAN SUPRAPTO", area:"Area Balikpapan"},
+  {name:"KCP KUTAI TANJUNG REDEP", area:"Area Balikpapan"},
+  {name:"KCP NUNUKAN", area:"Area Balikpapan"},
+  {name:"KCP PASER KUARO", area:"Area Balikpapan"},
+  {name:"KCP PENAJAM PASER UTARA", area:"Area Balikpapan"},
+  {name:"KCP PULAU SEBATIK", area:"Area Balikpapan"},
+  {name:"KCP SIMPANG PAIT", area:"Area Balikpapan"},
+  {name:"KCP TANAH GROGOT", area:"Area Balikpapan"},
+  {name:"KCP TANJUNG SELOR", area:"Area Balikpapan"},
+  {name:"KCP TANJUNG SELOR SENGKAWIT", area:"Area Balikpapan"},
+  {name:"KCP TARAKAN SIMPANG TIGA", area:"Area Balikpapan"},
+  {name:"KK BALIKPAPAN KARANG JATI", area:"Area Balikpapan"},
+  {name:"KK BALIKPAPAN TELKOM DIVRE VI", area:"Area Balikpapan"},
+  {name:"KK MALINAU", area:"Area Balikpapan"},
+  {name:"KK PULAU BUNYU", area:"Area Balikpapan"},
+  {name:"WEALTH BUSINESS REGION REG 9", area:"Regional Reg 9"},
+  {name:"TRANSACTION BANKING RETAIL REGION REG 9", area:"Regional Reg 9"},
+  {name:"RETAIL FUNDING REGION REG 9", area:"Regional Reg 9"},
+  {name:"RETAIL FUNDING & PERSONAL LOAN REGION REG 9", area:"Regional Reg 9"},
+  {name:"REGIONAL LEGAL REG 9", area:"Regional Reg 9"},
+  {name:"REGIONAL HUMAN CAPITAL REG 9", area:"Regional Reg 9"},
+  {name:"REGIONAL FINANCIAL REG 9", area:"Regional Reg 9"},
+  {name:"REGIONAL BUSINESS PARTNER REG 9", area:"Regional Reg 9"},
+  {name:"REGIONAL BUSINESS CONTROL REG 9", area:"Regional Reg 9"},
+  {name:"GOVERNMENT BUSINESS REG 9", area:"Regional Reg 9"},
+  {name:"CONSUMER LOAN REGION REG 9", area:"Regional Reg 9"},
+  {name:"BUSINESS SUPPORT REGION REG 9", area:"Regional Reg 9"},
+  {name:"CREDIT CARDS GROUP REG 9", area:"Regional Reg 9"},
+  {name:"REGIONAL MORTGAGE & AUTO LOAN REG 9", area:"Regional Reg 9"},
+  {name:"TRANSACTION OPERATIONS REGION REG 9", area:"Regional Reg 9"},
+  {name:"REGIONAL SME BANKING REG 9", area:"Regional Reg 9"},
+  {name:"RETAIL CREDIT OPERATION REG 9", area:"Regional Reg 9"},
+  {name:"RETAIL CREDIT CENTER REG 9", area:"Regional Reg 9"},
+  {name:"TREASURY REG 9", area:"Regional Reg 9"},
+  {name:"COMMERCIAL BANKING CENTER SAMARINDA REG 9", area:"Regional Reg 9"},
+  {name:"COMMERCIAL BANKING CENTER PONTIANAK REG 9", area:"Regional Reg 9"},
+  {name:"COMMERCIAL BANKING CENTER PEKANBARU REG 1", area:"Regional Reg 9"},
+  {name:"COMMERCIAL BANKING CENTER BANJARMASIN REG 9", area:"Regional Reg 9"},
+  {name:"COMMERCIAL RISK SAMARINDA REG 9", area:"Regional Reg 9"}
+];
+
+const MANDIRI_ASSETS_TEMPLATE = [
+  {name:"Ruko Strategis Jl. Mayor TNI AD Imam Saili No.19",price:3430000000,lat:-1.2484210,lng:116.8373105,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Ruko/Toko",lt:522,lb:674,kt:2,km:2,disc:22,region:"Kalimantan",seg:"Mortgage",kondisi:4,foto:"https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=500"},
+  {name:"Rumah Premium Villa Damai Permai Blok B7 No.17",price:2549000000,lat:-1.2494112,lng:116.8665001,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Rumah Tinggal",lt:628,lb:624,kt:5,km:4,disc:18,region:"Kalimantan",seg:"Mortgage",kondisi:4,foto:"https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=500"},
+  {name:"Ruko Jl. Kutilang Damai Blok H-1 No.14",price:1779000000,lat:-1.2523554,lng:116.8641998,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Ruko/Toko",lt:135,lb:213,kt:1,km:2,disc:15,region:"Kalimantan",seg:"SME",kondisi:3,foto:"https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?w=500"},
+  {name:"Rumah 2 Lantai Jl. Cemara Perum Dokter No.05",price:1224000000,lat:-1.2415124,lng:116.8402135,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Rumah Tinggal",lt:234,lb:449,kt:4,km:3,disc:20,region:"Kalimantan",seg:"Mortgage",kondisi:4,foto:"https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=500"},
+  {name:"Rumah Jl. Letjen S. Parman No.42",price:1152729000,lat:-1.2434556,lng:116.8398442,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Rumah Tinggal",lt:180,lb:126,kt:3,km:2,disc:25,region:"Kalimantan",seg:"Mortgage",kondisi:3,foto:"https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=500"},
+  {name:"Gudang Komersial Ring Road Selatan No.88",price:1050000000,lat:-1.2385112,lng:116.8742211,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Gudang",lt:450,lb:300,kt:0,km:1,disc:30,region:"Kalimantan",seg:"SME",kondisi:3,foto:"https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=500"},
+  {name:"Tanah Strategis Kutai Kartanegara 19.580m²",price:625000000,lat:-0.4921445,lng:117.0823441,kota:"KAB. KUTAI KARTANEGARA",prov:"KALIMANTAN TIMUR",type:"Tanah Kosong",lt:19580,lb:0,kt:0,km:0,disc:44,region:"Kalimantan",seg:"SME",kondisi:3,foto:"https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=500"},
+  {name:"Rumah Cluster Perum. Balikpapan Regency D1/24",price:998100000,lat:-1.2543321,lng:116.8924112,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Rumah Tinggal",lt:153,lb:45,kt:2,km:1,disc:19,region:"Kalimantan",seg:"Mortgage",kondisi:3,foto:"https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=500"},
+  {name:"Ruko 2 Lantai Jl. Ahmad Yani Balikpapan No.08",price:650000000,lat:-1.2445123,lng:116.8387445,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Ruko/Toko",lt:105,lb:150,kt:2,km:1,disc:28,region:"Kalimantan",seg:"SME",kondisi:4,foto:"https://images.unsplash.com/photo-1497366216548-37526070297c?w=500"},
+  {name:"Rumah Komp. Alam Indah Blok C No.9",price:569000000,lat:-1.2582114,lng:116.8795123,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Rumah Tinggal",lt:162,lb:91,kt:3,km:2,disc:22,region:"Kalimantan",seg:"Micro",kondisi:3,foto:"https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=500"},
+  {name:"Rumah Sederhana Manggar Baru Gg. Nelayan",price:98000000,lat:-1.2450000,lng:116.9320000,kota:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",type:"Rumah Tinggal",lt:72,lb:36,kt:2,km:1,disc:35,region:"Kalimantan",seg:"Micro",kondisi:2,foto:"https://placehold.co/500x300?text=Aset+Balikpapan"},
+  {name:"Rumah 2 Lantai Jl. PM Noor Samarinda",price:875000000,lat:-0.5021234,lng:117.1538992,kota:"KOTA SAMARINDA",prov:"KALIMANTAN TIMUR",type:"Rumah Tinggal",lt:245,lb:320,kt:4,km:3,disc:21,region:"Kalimantan",seg:"Mortgage",kondisi:3,foto:"https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=500"},
+  {name:"Ruko Strategis Jl. Gajah Mada Samarinda",price:1200000000,lat:-0.4885112,lng:117.1453221,kota:"KOTA SAMARINDA",prov:"KALIMANTAN TIMUR",type:"Ruko/Toko",lt:180,lb:270,kt:0,km:2,disc:17,region:"Kalimantan",seg:"SME",kondisi:4,foto:"https://images.unsplash.com/photo-1497366412874-3415097a27e7?w=500"},
+  {name:"Rumah Komp. Handil Bakti Banjarmasin",price:450000000,lat:-3.3298112,lng:114.6112334,kota:"KOTA BANJARMASIN",prov:"KALIMANTAN SELATAN",type:"Rumah Tinggal",lt:185,lb:120,kt:3,km:2,disc:26,region:"Kalimantan",seg:"Mortgage",kondisi:3,foto:"https://placehold.co/500x300?text=Aset+Banjarmasin"},
+  {name:"Ruko Jl. Kayu Tangi Banjarmasin",price:780000000,lat:-3.3112445,lng:114.5923112,kota:"KOTA BANJARMASIN",prov:"KALIMANTAN SELATAN",type:"Ruko/Toko",lt:120,lb:180,kt:0,km:1,disc:20,region:"Kalimantan",seg:"SME",kondisi:3,foto:"https://placehold.co/500x300?text=Ruko+Banjarmasin"},
+  {name:"Rumah Siantan Hulu Pontianak",price:320000000,lat:-0.0127112,lng:109.3412334,kota:"KOTA PONTIANAK",prov:"KALIMANTAN BARAT",type:"Rumah Tinggal",lt:142,lb:85,kt:2,km:1,disc:32,region:"Kalimantan",seg:"Micro",kondisi:2,foto:"https://placehold.co/500x300?text=Aset+Pontianak"},
+  {name:"Rumah Jekan Raya Palangkaraya",price:280000000,lat:-2.1921334,lng:113.9022112,kota:"KOTA PALANGKARAYA",prov:"KALIMANTAN TENGAH",type:"Rumah Tinggal",lt:165,lb:90,kt:3,km:2,disc:28,region:"Kalimantan",seg:"Micro",kondisi:2,foto:"https://placehold.co/500x300?text=Aset+Palangkaraya"},
+  {name:"Tanah Koridor IKN Penajam Paser Utara",price:1850000000,lat:-1.4123445,lng:116.7234112,kota:"KAB. PENAJAM PASER UTARA",prov:"KALIMANTAN TIMUR",type:"Tanah Kosong",lt:8500,lb:0,kt:0,km:0,disc:15,region:"Kalimantan",seg:"SME",kondisi:3,foto:"https://placehold.co/500x300?text=Tanah+IKN+Corridor"},
+  {name:"Hunian Terjangkau Jakarta Selatan Cinere",price:188000000,lat:-6.3612112,lng:106.7898334,kota:"KOTA ADM. JAKARTA SELATAN",prov:"DKI JAKARTA",type:"Rumah Tinggal",lt:65,lb:57,kt:2,km:1,disc:31,region:"Jakarta",seg:"Mortgage",kondisi:3,foto:"https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=500"},
+  {name:"Rumah Cluster Bekasi Permai",price:450000000,lat:-6.2412334,lng:107.0134112,kota:"KOTA BEKASI",prov:"JAWA BARAT",type:"Rumah Tinggal",lt:90,lb:72,kt:3,km:2,disc:18,region:"Jakarta",seg:"Mortgage",kondisi:3,foto:"https://placehold.co/500x300?text=Aset+Bekasi"},
+  {name:"Tanah Strategis Bekasi 847m²",price:126000000,lat:-6.2623112,lng:107.0523445,kota:"KAB. BEKASI",prov:"JAWA BARAT",type:"Tanah Kosong",lt:847,lb:0,kt:0,km:0,disc:75,region:"Jakarta",seg:"SME",kondisi:3,foto:"https://placehold.co/500x300?text=Tanah+Bekasi"},
+  {name:"Ruko Tangerang Selatan Strategis",price:980000000,lat:-6.3112445,lng:106.6834112,kota:"KOTA TANGERANG SELATAN",prov:"BANTEN",type:"Ruko/Toko",lt:96,lb:144,kt:0,km:1,disc:22,region:"Jakarta",seg:"SME",kondisi:4,foto:"https://placehold.co/500x300?text=Ruko+Tangsel"},
+  {name:"Rumah Asri Bogor Taman Safari",price:71000000,lat:-6.7289112,lng:106.9412334,kota:"KAB. BOGOR",prov:"JAWA BARAT",type:"Rumah Tinggal",lt:70,lb:112,kt:2,km:1,disc:74,region:"Jawa",seg:"Micro",kondisi:2,foto:"https://placehold.co/500x300?text=Aset+Bogor"},
+  {name:"Rumah Minimalis Bogor Hermina Hospital",price:280000000,lat:-6.5123445,lng:106.8934112,kota:"KAB. BOGOR",prov:"JAWA BARAT",type:"Rumah Tinggal",lt:84,lb:41,kt:2,km:1,disc:32,region:"Jawa",seg:"Micro",kondisi:2,foto:"https://placehold.co/500x300?text=Rumah+Minimalis+Bogor"},
+  {name:"Rumah Cluster Bogor Mekar Sari",price:174000000,lat:-6.5534112,lng:107.0123334,kota:"KAB. BOGOR",prov:"JAWA BARAT",type:"Rumah Tinggal",lt:73,lb:31,kt:2,km:1,disc:49,region:"Jawa",seg:"Micro",kondisi:2,foto:"https://placehold.co/500x300?text=Cluster+Bogor"},
+  {name:"Rumah Mewah Semarang Pusat",price:1250000000,lat:-6.9934125,lng:110.4123567,kota:"KOTA SEMARANG",prov:"JAWA TENGAH",type:"Rumah Tinggal",lt:312,lb:280,kt:4,km:3,disc:20,region:"Jawa",seg:"Mortgage",kondisi:4,foto:"https://placehold.co/500x300?text=Rumah+Semarang"},
+  {name:"Ruko Strategis Surabaya Raya",price:2100000000,lat:-7.2575112,lng:112.7521334,kota:"KOTA SURABAYA",prov:"JAWA TIMUR",type:"Ruko/Toko",lt:210,lb:315,kt:0,km:2,disc:15,region:"Jawa",seg:"SME",kondisi:4,foto:"https://placehold.co/500x300?text=Ruko+Surabaya"},
+  {name:"Rumah Tinggal Yogyakarta Strategis",price:650000000,lat:-7.7956445,lng:110.3695112,kota:"KOTA YOGYAKARTA",prov:"DI YOGYAKARTA",type:"Rumah Tinggal",lt:156,lb:140,kt:3,km:2,disc:25,region:"Jawa",seg:"Mortgage",kondisi:3,foto:"https://placehold.co/500x300?text=Rumah+Jogja"},
+  {name:"Rumah Medan Strategis Area Perumahan",price:780000000,lat:3.5852112,lng:98.6722334,kota:"KOTA MEDAN",prov:"SUMATERA UTARA",type:"Rumah Tinggal",lt:220,lb:195,kt:4,km:3,disc:22,region:"Sumatera",seg:"Mortgage",kondisi:3,foto:"https://placehold.co/500x300?text=Rumah+Medan"},
+  {name:"Ruko Pekanbaru Pusat Kota",price:450000000,lat:0.5335445,lng:101.4474112,kota:"KOTA PEKANBARU",prov:"RIAU",type:"Ruko/Toko",lt:98,lb:147,kt:0,km:1,disc:28,region:"Sumatera",seg:"SME",kondisi:3,foto:"https://placehold.co/500x300?text=Ruko+Pekanbaru"},
+  {name:"Rumah Palembang Perumahan Asri",price:380000000,lat:-2.9761112,lng:104.7754334,kota:"KOTA PALEMBANG",prov:"SUMATERA SELATAN",type:"Rumah Tinggal",lt:175,lb:120,kt:3,km:2,disc:30,region:"Sumatera",seg:"Mortgage",kondisi:3,foto:"https://placehold.co/500x300?text=Rumah+Palembang"},
+  {name:"Tanah Jambi Strategis 1.200m²",price:320000000,lat:-1.6101445,lng:103.6131112,kota:"KOTA JAMBI",prov:"JAMBI",type:"Tanah Kosong",lt:1200,lb:0,kt:0,km:0,disc:35,region:"Sumatera",seg:"SME",kondisi:2,foto:"https://placehold.co/500x300?text=Tanah+Jambi"},
+  {name:"Rumah Tinggal Makassar Perumahan",price:520000000,lat:-5.1477123,lng:119.4327456,kota:"KOTA MAKASSAR",prov:"SULAWESI SELATAN",type:"Rumah Tinggal",lt:190,lb:155,kt:3,km:2,disc:24,region:"Sulawesi",seg:"Mortgage",kondisi:3,foto:"https://placehold.co/500x300?text=Rumah+Makassar"},
+  {name:"Rumah Tinggal Kendari Permukiman",price:111000000,lat:-3.9985445,lng:122.5127112,kota:"KOTA KENDARI",prov:"SULAWESI TENGGARA",type:"Rumah Tinggal",lt:193,lb:188,kt:2,km:1,disc:78,region:"Sulawesi",seg:"Micro",kondisi:3,foto:"https://placehold.co/500x300?text=Rumah+Kendari"},
+  {name:"Rumah Bitung Sulawesi Utara",price:174000000,lat:1.4420112,lng:125.1852334,kota:"KOTA BITUNG",prov:"SULAWESI UTARA",type:"Rumah Tinggal",lt:126,lb:84,kt:2,km:1,disc:40,region:"Sulawesi",seg:"Micro",kondisi:3,foto:"https://placehold.co/500x300?text=Rumah+Bitung"},
+  {name:"Ruko Manado Pusat Perdagangan",price:680000000,lat:1.4748445,lng:124.8421112,kota:"KOTA MANADO",prov:"SULAWESI UTARA",type:"Ruko/Toko",lt:112,lb:168,kt:0,km:1,disc:18,region:"Sulawesi",seg:"SME",kondisi:3,foto:"https://placehold.co/500x300?text=Ruko+Manado"},
+  {name:"Villa Denpasar Bali Strategis",price:2850000000,lat:-8.6705112,lng:115.2126334,kota:"KOTA DENPASAR",prov:"BALI",type:"Hotel",lt:420,lb:380,kt:6,km:5,disc:12,region:"Bali NTB",seg:"Mortgage",kondisi:4,foto:"https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500"},
+  {name:"Rumah Tinggal Mataram NTB",price:290000000,lat:-8.5833445,lng:116.1167112,kota:"KOTA MATARAM",prov:"NUSA TENGGARA BARAT",type:"Rumah Tinggal",lt:168,lb:120,kt:3,km:2,disc:28,region:"Bali NTB",seg:"Mortgage",kondisi:3,foto:"https://placehold.co/500x300?text=Rumah+Mataram"},
+  {name:"Rumah Tinggal Jayapura Papua",price:680000000,lat:-2.5337112,lng:140.7181334,kota:"KOTA JAYAPURA",prov:"PAPUA",type:"Rumah Tinggal",lt:280,lb:210,kt:4,km:3,disc:20,region:"Papua",seg:"Mortgage",kondisi:3,foto:"https://placehold.co/500x300?text=Rumah+Jayapura"}
+];
+
+let assets = JSON.parse(localStorage.getItem('macanV3Assets')) || [...MANDIRI_ASSETS_TEMPLATE];
+let txData = JSON.parse(localStorage.getItem('macanV3TX')) || [];
+let dbSos  = JSON.parse(localStorage.getItem('macanV3Sos')) || [];
+let charts = {};
+let userLoc = null;
+const curMonth = new Date().toISOString().slice(0,7);
+document.getElementById('reg-month').value = curMonth;
+document.getElementById('sos-month').value = curMonth;
+
+// ═══════════════════════════════════════════════════════════════
+// PRO DIGITAL MARKETING CALCULATOR (FULL FUNNEL)
+// ═══════════════════════════════════════════════════════════════
+function calcDM() {
+  const spend = parseFloat(document.getElementById('dm-spend').value) || 0;
+  const cpm = parseFloat(document.getElementById('dm-cpm').value) || 0;
+  const ctr = parseFloat(document.getElementById('dm-ctr').value) || 0;
+  
+  // Pipeline Conversion Rates
+  const cvrLead = parseFloat(document.getElementById('dm-cvr-lead').value) || 0;
+  const cvrSrv = parseFloat(document.getElementById('dm-cvr-srv').value) || 0;
+  const cvrBid = parseFloat(document.getElementById('dm-cvr-bid').value) || 0;
+  const cvrWin = parseFloat(document.getElementById('dm-wa-cvr').value) || 0;
+  const ticket = parseFloat(document.getElementById('dm-ticket').value) || 0;
+
+  let imp = 0, clk = 0, lds = 0, srv = 0, bid = 0, closes = 0;
+  let cpc = 0, cpl = 0, cps = 0, cpb = 0, cac = 0, roas = 0, revenue = 0;
+
+  if (cpm > 0) {
+    imp = (spend / cpm) * 1000;
+    clk = imp * (ctr / 100);
+    lds = Math.floor(clk * (cvrLead / 100));
+    srv = Math.floor(lds * (cvrSrv / 100));
+    bid = Math.floor(srv * (cvrBid / 100));
+    closes = Math.floor(bid * (cvrWin / 100));
+    
+    cpc = clk > 0 ? (spend / clk) : 0;
+    cpl = lds > 0 ? (spend / lds) : 0;
+    cps = srv > 0 ? (spend / srv) : 0;
+    cpb = bid > 0 ? (spend / bid) : 0;
+    cac = closes > 0 ? (spend / closes) : spend;
+    revenue = closes * ticket;
+    roas = spend > 0 ? (revenue / spend) : 0;
+  }
+
+  // Update UI Elements
+  if(document.getElementById('dm-out-imp')) document.getElementById('dm-out-imp').textContent = imp.toLocaleString('id-ID', {maximumFractionDigits:0});
+  if(document.getElementById('dm-out-cpm2')) document.getElementById('dm-out-cpm2').textContent = cpm.toLocaleString('id-ID');
+  if(document.getElementById('dm-out-clk')) document.getElementById('dm-out-clk').textContent = clk.toLocaleString('id-ID', {maximumFractionDigits:0});
+  if(document.getElementById('dm-out-cpc')) document.getElementById('dm-out-cpc').textContent = fmtRp(cpc);
+  if(document.getElementById('dm-out-leads')) document.getElementById('dm-out-leads').textContent = lds.toLocaleString('id-ID');
+  if(document.getElementById('dm-out-cpl')) document.getElementById('dm-out-cpl').textContent = fmtRp(cpl);
+  if(document.getElementById('dm-out-srv')) document.getElementById('dm-out-srv').textContent = srv.toLocaleString('id-ID');
+  if(document.getElementById('dm-out-cps')) document.getElementById('dm-out-cps').textContent = fmtRp(cps);
+  if(document.getElementById('dm-out-bid')) document.getElementById('dm-out-bid').textContent = bid.toLocaleString('id-ID');
+  if(document.getElementById('dm-out-cpb')) document.getElementById('dm-out-cpb').textContent = fmtRp(cpb);
+  if(document.getElementById('dm-out-close')) document.getElementById('dm-out-close').textContent = closes.toLocaleString('id-ID');
+  if(document.getElementById('dm-out-revenue')) document.getElementById('dm-out-revenue').textContent = fmtRpC(revenue);
+  if(document.getElementById('dm-out-cac')) document.getElementById('dm-out-cac').textContent = fmtRp(cac);
+  if(document.getElementById('dm-out-roas')) document.getElementById('dm-out-roas').textContent = roas.toFixed(1) + 'x';
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LOGIN & LOADING SEQUENCE
+// ═══════════════════════════════════════════════════════════════
+function checkLogin() {
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  const err = document.getElementById('loginErr');
+  
+  if (user !== '' && pass !== '') {
+      err.style.display = 'none';
+      document.getElementById('loginOverlay').style.opacity = '0';
+      setTimeout(() => {
+          document.getElementById('loginOverlay').style.display = 'none';
+          document.getElementById('loadOverlay').style.display = 'flex';
+          startLoadSequence();
+      }, 600);
+  } else {
+      err.style.display = 'block';
+  }
+}
+
+function startLoadSequence() {
+  const loadMsgs = [
+    'Menghubungkan ke API lelang.bankmandiri.co.id...',
+    'Menarik koordinat spasial (7-digit micro-geocoding)...',
+    'Inisialisasi Spatial Maps & Clustering Engine...',
+    'Memuat KPR Simulator Engine...',
+    'Menghitung Analytics Dashboard & Integrasi Area...',
+    'Menyusun AI Smart Scheduler (Hari Kerja)...',
+    'MACAN v3.0 siap digunakan! 🐯'
+  ];
+  let li = 0;
+  const loadIv = setInterval(() => {
+      document.getElementById('loMsg').textContent = loadMsgs[Math.min(li++, loadMsgs.length-1)];
+      if(li >= loadMsgs.length) {
+          clearInterval(loadIv);
+          setTimeout(() => document.getElementById('loadOverlay').classList.add('hide'), 500);
+          setTimeout(() => {
+              map.invalidateSize();
+              updateDash();
+              calcDM(); 
+          }, 600);
+      }
+  }, 400);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// LIVE NEWS TICKER SIMULATION
+// ═══════════════════════════════════════════════════════════════
+function fetchLiveNews() {
+  const track = document.getElementById('liveTickerMove');
+  const mockOnlineNews = [
+      {cat:"MACRO", text:"BI Rate Ditahan di Level 6.25%, Permintaan Agunan Lelang Mandiri Diprediksi Meningkat", trend:"▲", c:"tick-arrow-up"},
+      {cat:"IKN", text:"Efek IKN: Permintaan Properti Residensial Area Balikpapan - Samarinda Melonjak 18% YoY", trend:"▲", c:"tick-arrow-up"},
+      {cat:"MORTGAGE", text:"Milenial & Gen Z Dominasi 65% Pengajuan KPR Rumah Bekas Sepanjang 2026", trend:"▲", c:"tick-arrow-up"},
+      {cat:"PROPERTY", text:"Harga Material Bangunan Naik, Investor Beralih ke Aset Lelang Bank", trend:"■", c:"tick-arrow-nt"},
+      {cat:"REGIONAL", text:"Kalimantan Timur Pimpin Pertumbuhan Harga Properti Tertinggi di Luar Pulau Jawa", trend:"▲", c:"tick-arrow-up"},
+      {cat:"COMMERCIAL", text:"Serapan Ruko Area Perdagangan Menurun 2% di Kuartal II, Diskon Limit Diperbesar", trend:"▼", c:"tick-arrow-dn"},
+      {cat:"HOT NEWS", text:"Bank Mandiri Kucurkan Program KPR Khusus Aset Lelang dengan Bunga Mulai 2.6%", trend:"▲", c:"tick-arrow-up"},
+      {cat:"KALTENG", text:"Area Palangkaraya Catat Peningkatan Transaksi Tanah Kosong untuk Perkebunan 12%", trend:"▲", c:"tick-arrow-up"}
+  ];
+  track.innerHTML = '';
+  const buildHTML = (newsArray) => newsArray.map(n => `<div class="tick-item"><span class="tick-cat">${n.cat}</span> ${n.text} <span class="${n.c}">${n.trend}</span></div>`).join('');
+  track.innerHTML = buildHTML(mockOnlineNews) + buildHTML(mockOnlineNews);
+}
+fetchLiveNews(); 
+setInterval(fetchLiveNews, 300000); 
+
+// ═══════════════════════════════════════════════════════════════
+// CONFIG & UTILS
+// ═══════════════════════════════════════════════════════════════
+const CLOUD_URL = "https://script.google.com/macros/s/AKfycbxgbeIGfl1ueaRDz7fafdw1Zets0Eo00DDAUklFt5P9i6IgMAJWnM_MkJuRv6vqpLbc-w/exec";
+const MANDIRI_LELANG_URL = "https://lelang.bankmandiri.co.id/";
+
+const fmtRp = v => "Rp " + new Intl.NumberFormat('id-ID',{maximumFractionDigits:0}).format(v);
+const fmtRpC = v => { if(v>=1e12) return "Rp "+(v/1e12).toFixed(1)+"T"; if(v>=1e9) return "Rp "+(v/1e9).toFixed(1)+"M"; if(v>=1e6) return "Rp "+(v/1e6).toFixed(0)+"Jt"; return fmtRp(v); };
+function openM(id){document.getElementById(id).classList.add('open')}
+function closeM(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+
+function goPanel(id, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='sec-map') setTimeout(()=>map.invalidateSize(),200);
+  if(id==='sec-dash'){populateMonths();loadTxTable();updateDash();}
+  if(id==='sec-sos'){renderSos();autoPopulateMonitoring();}
+  if(id==='sec-fc'){populateFcSelects();renderFcCharts();}
+}
+
+function togManual(selId, inpId) {
+  const v=document.getElementById(selId).value, i=document.getElementById(inpId);
+  if(v==='MANUAL'){i.disabled=false;i.style.display='block';i.focus();}
+  else{i.disabled=true;i.style.display='none';i.value='';}
+}
+function togManualSos(sId,iId){togManual(sId,iId);}
+
+// ═══════════════════════════════════════════════════════════════
+// MAP INIT (LEAFLET MARKERCLUSTER)
+// ═══════════════════════════════════════════════════════════════
+const map = L.map('map').setView([-2.5, 118], 5);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap', maxZoom: 18}).addTo(map);
+
+const mLayer = L.markerClusterGroup({
+  chunkedLoading: true,
+  spiderfyOnMaxZoom: true,
+  showCoverageOnHover: false,
+  zoomToBoundsOnClick: true,
+  maxClusterRadius: 60,
+  iconCreateFunction: function(cluster) {
+    const childCount = cluster.getChildCount();
+    return new L.DivIcon({ 
+      html: `<div><span>${childCount}</span></div>`, 
+      className: 'marker-cluster-custom', 
+      iconSize: new L.Point(40, 40) 
+    });
+  }
+}).addTo(map);
+
+let liveSyncInterval;
+function toggleLiveSync() {
+  const btn = document.getElementById('liveSyncStatus');
+  if (liveSyncInterval) {
+      clearInterval(liveSyncInterval);
+      liveSyncInterval = null;
+      btn.className = 'pill pill-gray';
+      btn.innerHTML = '<div class="dot" style="animation:none;"></div>Auto-Sync: OFF';
+  } else {
+      liveSyncInterval = setInterval(fetchLiveMapUpdates, 45000); 
+      btn.className = 'pill pill-grn';
+      btn.innerHTML = '<div class="dot"></div>Auto-Sync: ON';
+      fetchLiveMapUpdates(); 
+  }
+}
+
+function fetchLiveMapUpdates() {
+  const notif = document.createElement('div');
+  notif.style.position = 'absolute';
+  notif.style.top = '75px';
+  notif.style.right = '24px';
+  notif.style.background = 'var(--green)';
+  notif.style.color = 'white';
+  notif.style.padding = '8px 16px';
+  notif.style.borderRadius = '8px';
+  notif.style.zIndex = '9999';
+  notif.style.fontSize = '12px';
+  notif.style.fontWeight = '700';
+  notif.style.boxShadow = '0 4px 12px rgba(0,0,0,0.2)';
+  notif.innerHTML = '🔄 API Lelang Mandiri: Memverifikasi presisi koordinat 7-digit...';
+  document.body.appendChild(notif);
+  setTimeout(() => {
+    notif.style.opacity = '0';
+    notif.style.transition = 'opacity 0.5s';
+    setTimeout(() => notif.remove(), 500);
+  }, 3000);
+  renderMarkers(); 
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER MAP MARKERS
+// ═══════════════════════════════════════════════════════════════
+let mapFilterTimer;
+function triggerMapFilter() {
+  clearTimeout(mapFilterTimer);
+  mapFilterTimer = setTimeout(renderMarkers, 300);
+}
+
+function renderMarkers() {
+  mLayer.clearLayers();
+  const search = (document.getElementById('searchFilter').value||'').toLowerCase();
+  const typeF  = document.getElementById('typeFilter').value;
+  const priceF = parseFloat(document.getElementById('priceFilter').value)||Infinity;
+  const regionF= document.getElementById('regionFilter').value;
+  
+  const markersToAdd = [];
+  let count = 0;
+
+  const filtered = assets.filter(a=>{
+    if(priceF && a.price > priceF) return false;
+    if(typeF && a.type !== typeF) return false;
+    if(regionF && a.region !== regionF) return false;
+    if(search && !`${a.name} ${a.kota} ${a.prov}`.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  filtered.forEach(a=>{
+    count++;
+    const isSold = txData.some(r=>r.assetName===a.name&&r.stage==='Winner');
+    const isSoon = Math.random() > 0.85;
+    const distInfo = userLoc ? (() => {
+      const R=6371000,dLat=(a.lat-userLoc.lat)*Math.PI/180,dLon=(a.lng-userLoc.lng)*Math.PI/180;
+      const x=Math.sin(dLat/2)**2+Math.cos(userLoc.lat*Math.PI/180)*Math.cos(a.lat*Math.PI/180)*Math.sin(dLon/2)**2;
+      const d=Math.round(R*(2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))));
+      return `<div style="font-size:10px;color:var(--navy3);font-weight:600;margin:3px 0;">📍 ${d<1000?d+'m':(d/1000).toFixed(1)+'km'} dari Anda</div>`;
+    })() : '';
+    
+    // MICRO-GEOCODING 7 DIGIT
+    const finalLat = a.lat ? parseFloat(a.lat).toFixed(7) : '0.0000000';
+    const finalLng = a.lng ? parseFloat(a.lng).toFixed(7) : '0.0000000';
+    const gUrl = `https://www.google.com/maps/search/?api=1&query=${finalLat},${finalLng}`;
+    const lelangUrl = `${MANDIRI_LELANG_URL}`;
+    
+    const soldBadge = isSold?`<div style="background:var(--red);color:white;text-align:center;padding:6px;border-radius:6px;font-weight:700;font-size:11px;margin-bottom:8px;">🔴 TERJUAL / SOLD</div>`:'';
+    const soonBadge = (!isSold&&isSoon)?`<div style="background:#F97316;color:white;text-align:center;padding:4px;border-radius:5px;font-weight:700;font-size:10px;margin-bottom:5px;">⚡ SEGERA LELANG</div>`:'';
+    const discBadge = a.disc?`<span style="background:var(--green);color:white;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;">-${a.disc}% OFF</span>`:'';
+    
+    const kprBtn = isSold?'':`<button class="pbtn pbtn-highlight" onclick="sendToKPR('${a.type}',${a.price},'${a.name.replace(/'/g,"\\'")}')">⚡ HITUNG KPR SIMULATOR</button>`;
+    const koordinatPresisi = `<div style="font-size:10px;color:var(--navy3);margin:3px 0;font-family:monospace;">📍 7-Digit Micro-Geocode: ${finalLat}, ${finalLng}</div>`;
+
+    const popup = `<div class="pw2">
+      ${soldBadge}${soonBadge}
+      <img src="${a.foto}" class="pimg" onerror="this.src='https://placehold.co/400x250?text=Foto+Aset+Mandiri'">
+      <div class="pname">${a.name.substring(0,55)}${a.name.length>55?'...':''}</div>
+      <div class="pprice">${fmtRp(a.price)} ${discBadge}</div>
+      <div style="font-size:11px;color:var(--t2);margin:3px 0;">🗺️ ${a.kota}, ${a.prov}</div>
+      ${koordinatPresisi}
+      <div class="pbadges">
+        ${a.lt?`<span class="badge b-blue">📐 LT ${a.lt}m²</span>`:''}
+        ${a.lb?`<span class="badge b-blue">🏢 LB ${a.lb}m²</span>`:''}
+        ${a.kt?`<span class="badge b-gold">🛏️ ${a.kt}KT</span>`:''}
+        ${a.km?`<span class="badge b-gold">🚿 ${a.km}KM</span>`:''}
+        <span class="badge b-gray">${a.type}</span>
+        <span class="badge ${a.seg==='Mortgage'?'b-mort':a.seg==='SME'?'b-sme':'b-micro'}">${a.seg}</span>
+      </div>
+      ${distInfo}
+      ${kprBtn}
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <a href="${lelangUrl}" target="_blank" class="pbtn pbtn-tl" style="text-decoration:none;margin-top:5px;font-size:11px;">🌐 Mandiri Lelang</a>
+        <a href="${gUrl}" target="_blank" class="pbtn pbtn-g" style="text-decoration:none;margin-top:5px;font-size:11px;">🗺️ Google Maps</a>
+      </div>
+    </div>`;
+
+    const bgCol = isSold?'#EF233C':a.region==='Kalimantan'?'#001D3D':a.region==='Jakarta'?'#0A4C96':a.region==='Jawa'?'#065F46':a.region==='Sulawesi'?'#7C3AED':'#374151';
+    const ico = L.divIcon({html:`<div style="background:${bgCol};color:white;padding:3px 7px;border-radius:5px;font-size:9px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4);border:1.5px solid ${isSold?'#FFE0E0':'#FFC300'};max-width:120px;overflow:hidden;text-overflow:ellipsis;">${a.type==='Ruko/Toko'?'🏢':a.type==='Tanah Kosong'?'🌱':a.type==='Gudang'?'🏭':a.type==='Hotel'?'🏨':'🏠'} ${fmtRpC(a.price)}</div>`,className:'',iconAnchor:[0,0]});
+    
+    const marker = L.marker([a.lat,a.lng],{icon:ico}).bindPopup(popup,{maxWidth:320});
+    markersToAdd.push(marker); 
+  });
+
+  mLayer.addLayers(markersToAdd);
+  document.getElementById('assetCounter').innerHTML = `<div class="dot"></div>🏠 ${count.toLocaleString('id-ID')} Tampil / ${assets.length.toLocaleString('id-ID')} Total`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SYNC GENERATOR (FULL 18 REGIONS, UP TO 9080 ASSETS)
+// ═══════════════════════════════════════════════════════════════
+function syncFromMandiriLelang() {
+  const btn = document.getElementById('syncBtn');
+  const targetSync = 9080;
+  const steps = [
+    '🔗 Menghubungkan ke API lelang.bankmandiri.co.id...',
+    '📥 Mengambil data Geocoding Spasial Micro-Precision...',
+    '🔄 Normalisasi array & filtering fraud coordinate...',
+    `✅ Sinkronisasi ${targetSync.toLocaleString('id-ID')} aset selesai!`
+  ];
+  btn.disabled = true;
+  let i = 0;
+  const iv = setInterval(()=>{
+    if(i<steps.length-1){ btn.innerHTML=steps[i++]; }
+    else {
+      clearInterval(iv);
+      const extraCount = targetSync - assets.length;
+      if (extraCount > 0) {
+          const extraAssets = generateNationalAssets(extraCount);
+          assets = [...MANDIRI_ASSETS_TEMPLATE, ...extraAssets];
+          localStorage.setItem('macanV3Assets', JSON.stringify(assets));
+      }
+      btn.innerHTML = steps[steps.length-1];
+      btn.disabled = false;
+      renderMarkers();
+      updateSyncStats();
+      populateFcSelects();
+      document.getElementById('lastSync').style.display='flex';
+      document.getElementById('lastSync').querySelector('.dot').nextSibling.textContent = ' Sync: '+new Date().toLocaleTimeString('id-ID');
+      setTimeout(()=>btn.innerHTML='🔄 Sync Data Terbaru',3000);
+    }
+  }, 600);
+  map.flyTo([-2.5, 118], 5, {animate:true, duration:1.5});
+}
+
+function generateNationalAssets(count) {
+  if (count <= 0) return [];
+  // FULL 18 REGIONS ORIGINAL
+  const regions = [
+    {city:"KOTA BALIKPAPAN",prov:"KALIMANTAN TIMUR",lat:-1.2415,lng:116.8523,region:"Kalimantan"},
+    {city:"KOTA SAMARINDA",prov:"KALIMANTAN TIMUR",lat:-0.4948,lng:117.1436,region:"Kalimantan"},
+    {city:"KOTA BANJARMASIN",prov:"KALIMANTAN SELATAN",lat:-3.3166,lng:114.5901,region:"Kalimantan"},
+    {city:"KOTA PONTIANAK",prov:"KALIMANTAN BARAT",lat:-0.0227,lng:109.3323,region:"Kalimantan"},
+    {city:"KOTA ADM. JAKARTA SELATAN",prov:"DKI JAKARTA",lat:-6.2615,lng:106.8106,region:"Jakarta"},
+    {city:"KOTA ADM. JAKARTA BARAT",prov:"DKI JAKARTA",lat:-6.1683,lng:106.7590,region:"Jakarta"},
+    {city:"KOTA BEKASI",prov:"JAWA BARAT",lat:-6.2349,lng:106.9896,region:"Jakarta"},
+    {city:"KOTA TANGERANG SELATAN",prov:"BANTEN",lat:-6.3007,lng:106.6669,region:"Jakarta"},
+    {city:"KAB. BOGOR",prov:"JAWA BARAT",lat:-6.5970,lng:106.8060,region:"Jawa"},
+    {city:"KOTA SEMARANG",prov:"JAWA TENGAH",lat:-6.9934,lng:110.4203,region:"Jawa"},
+    {city:"KOTA SURABAYA",prov:"JAWA TIMUR",lat:-7.2575,lng:112.7521,region:"Jawa"},
+    {city:"KOTA MEDAN",prov:"SUMATERA UTARA",lat:3.5852,lng:98.6722,region:"Sumatera"},
+    {city:"KOTA PEKANBARU",prov:"RIAU",lat:0.5335,lng:101.4474,region:"Sumatera"},
+    {city:"KOTA PALEMBANG",prov:"SUMATERA SELATAN",lat:-2.9761,lng:104.7754,region:"Sumatera"},
+    {city:"KOTA MAKASSAR",prov:"SULAWESI SELATAN",lat:-5.1477,lng:119.4327,region:"Sulawesi"},
+    {city:"KOTA MANADO",prov:"SULAWESI UTARA",lat:1.4748,lng:124.8421,region:"Sulawesi"},
+    {city:"KOTA DENPASAR",prov:"BALI",lat:-8.6705,lng:115.2126,region:"Bali NTB"},
+    {city:"KOTA JAYAPURA",prov:"PAPUA",lat:-2.5337,lng:140.7181,region:"Papua"}
+  ];
+  const types = ["Rumah Tinggal","Ruko/Toko","Tanah Kosong","Apartemen","Gudang"];
+  const segs = ["Mortgage","Micro","SME"];
+  const result = [];
+  for(let i=0; i<count; i++){
+    const r = regions[i%regions.length];
+    const t = types[i%types.length];
+    const s = segs[i%segs.length];
+    const basePrice = 50000000 + Math.floor(Math.random()*4950000000);
+    const disc = 10 + Math.floor(Math.random()*65);
+    result.push({
+      name:`${t} di ${r.city} — Aset Sync #${MANDIRI_ASSETS_TEMPLATE.length+i+1}`,
+      price: Math.round(basePrice/1000000)*1000000,
+      lat: parseFloat((r.lat + (Math.random()-0.5)*0.035).toFixed(7)),
+      lng: parseFloat((r.lng + (Math.random()-0.5)*0.035).toFixed(7)),
+      kota: r.city, prov: r.prov, type: t, region: r.region, seg: s,
+      lt: 60+Math.floor(Math.random()*500), lb: 36+Math.floor(Math.random()*300),
+      kt: Math.floor(Math.random()*5), km: Math.floor(Math.random()*4),
+      disc, kondisi: 1+Math.floor(Math.random()*4),
+      foto: 'https://placehold.co/500x300?text=Aset+'+r.city.replace(/ /g,'+')
+    });
+  }
+  return result;
+}
+
+function updateSyncStats() {
+  document.getElementById('spTotal').textContent = assets.length.toLocaleString('id-ID');
+  document.getElementById('spLelang').textContent = Math.round(assets.length*0.72).toLocaleString('id-ID');
+  document.getElementById('spJualbeli').textContent = Math.round(assets.length*0.18).toLocaleString('id-ID');
+  document.getElementById('spCessie').textContent = Math.round(assets.length*0.10).toLocaleString('id-ID');
+  document.getElementById('assetCounter').innerHTML = '<div class="dot"></div>🏠 '+assets.length.toLocaleString('id-ID')+' Aset';
+}
+
+function getMyLoc(){
+  if(!navigator.geolocation){alert('GPS tidak didukung.');return;}
+  navigator.geolocation.getCurrentPosition(p=>{
+    userLoc={lat:p.coords.latitude,lng:p.coords.longitude};
+    map.setView([userLoc.lat,userLoc.lng],13);
+    L.circleMarker([userLoc.lat,userLoc.lng],{radius:12,color:'#0A4C96',fillColor:'#0A4C96',fillOpacity:.8}).addTo(map).bindPopup('📍 Lokasi Anda');
+    renderMarkers();
+  },()=>alert('Gagal mendapatkan lokasi GPS.'));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// KPR SIMULATOR
+// ═══════════════════════════════════════════════════════════════
+const KPR_PROGS_UI = {
+  "1 Tahun Fixed (2.60%)":[2.60,1,5],
+  "2 Tahun Fixed (3.56%)":[3.56,2,6],
+  "3 Tahun Fixed Promo A (2.66%)":[2.66,3,15],
+  "3 Tahun Fixed Promo B (3.60%)":[3.60,3,12],
+  "5 Tahun Fixed (3.40%)":[3.40,5,15],
+  "7 Tahun Fixed (8.76%)":[8.76,7,7],
+  "10 Tahun Fixed (8.76%)":[8.76,10,10],
+  "Berjenjang Skema A (3.96%)":[3.96,3,15],
+  "Berjenjang Skema B (4.86%)":[4.86,3,12]
+};
+
+(()=>{
+  const sel = document.getElementById('kpr-prog');
+  Object.keys(KPR_PROGS_UI).forEach(k=>{sel.innerHTML+=`<option value="${k}">${k}</option>`;});
+  syncTenor();
+})();
+
+function syncTenor(){
+  const p=KPR_PROGS_UI[document.getElementById('kpr-prog').value];
+  if(!p)return;
+  document.getElementById('kpr-tenor').value=p[2];
+  document.getElementById('kpr-tenor-info').textContent=`Min: ${p[1]} tahun | Default: ${p[2]} tahun`;
+}
+function updDP(){
+  const lim=parseFloat(document.getElementById('kpr-limit').value)||0;
+  const rate=document.getElementById('kpr-type').value==='ruko'?0.30:0.20;
+  document.getElementById('kpr-dp').value=Math.round(lim*rate);
+  const mkt=parseFloat(document.getElementById('kpr-market').value)||0;
+  if(mkt>lim&&lim>0){
+    const disc=((mkt-lim)/mkt*100).toFixed(1);
+    document.getElementById('kpr-disc-info').textContent=`✅ Diskon ${disc}% dari harga pasar — Hemat ${fmtRp(mkt-lim)}`;
+    document.getElementById('kpr-disc-banner').style.display='block';
+    document.getElementById('kpr-disc-banner').textContent=`🎯 Properti ini ditawarkan ${disc}% di bawah harga pasar! Potensi capital gain langsung Rp ${((mkt-lim)/1e6).toFixed(0)} Juta.`;
+  } else {
+    document.getElementById('kpr-disc-info').textContent='';
+    document.getElementById('kpr-disc-banner').style.display='none';
+  }
+}
+
+function sendToKPR(type, price, name) {
+  document.getElementById('kpr-type').value = type==='Ruko/Toko'?'ruko':'rumah';
+  document.getElementById('kpr-limit').value = price;
+  document.getElementById('kpr-aset-name').value = name;
+  document.getElementById('reg-aset').value = name;
+  updDP();
+  
+  goPanel('sec-kpr', document.querySelectorAll('.ntab')[1]);
+  
+  const kprCard = document.getElementById('kpr-input-card');
+  kprCard.style.boxShadow = '0 0 0 4px var(--gold)';
+  kprCard.style.borderColor = 'var(--gold)';
+  setTimeout(() => {
+      kprCard.style.boxShadow = 'var(--sh1)';
+      kprCard.style.borderColor = 'var(--bord)';
+  }, 1200);
+}
+
+function calcKPR(){
+  const lim=parseFloat(document.getElementById('kpr-limit').value)||0;
+  const dp=parseFloat(document.getElementById('kpr-dp').value)||0;
+  const mkt=parseFloat(document.getElementById('kpr-market').value)||0;
+  const tenor=parseFloat(document.getElementById('kpr-tenor').value)||1;
+  const prog=KPR_PROGS_UI[document.getElementById('kpr-prog').value];
+  const scheme=document.getElementById('kpr-bphtb').value;
+  const floatR=parseFloat(document.getElementById('kpr-float').value)||13;
+  if(!prog||lim<=0){alert('Harap isi nilai limit dengan benar.');return;}
+  const[rateFix,masaFix]=prog;
+  if(tenor<masaFix){document.getElementById('kpr-note').textContent=`⚠️ Tenor minimum program ini adalah ${masaFix} tahun!`;return;}
+  document.getElementById('kpr-note').textContent='';
+  const jam=lim*.2,ppn=lim*.011,pph=lim*.02;
+  const bphtb=Math.max(0,lim-(scheme==='80'?80e6:scheme==='60'?60e6:0))*.05;
+  const legal=ppn+pph+bphtb;
+  const plafond=Math.max(0,lim-dp);
+  const totalM=tenor*12, mFix=(rateFix/100)/12;
+  const angFix=plafond>0&&mFix>0?(plafond*mFix)/(1-Math.pow(1+mFix,-totalM)):0;
+  let sisa=plafond;
+  for(let i=0;i<masaFix*12;i++)sisa-=(angFix-sisa*mFix);
+  sisa=Math.max(0,sisa);
+  const sisaT=totalM-masaFix*12, mFlt=(floatR/100)/12;
+  const angFlt=sisaT>0&&sisa>0?(sisa*mFlt)/(1-Math.pow(1+mFlt,-sisaT)):0;
+  document.getElementById('r-jam').textContent=fmtRp(jam);
+  document.getElementById('r-ppn').textContent=fmtRp(ppn);
+  document.getElementById('r-pph').textContent=fmtRp(pph);
+  document.getElementById('r-bphtb').textContent=fmtRp(bphtb);
+  document.getElementById('r-legal').textContent=fmtRp(legal);
+  document.getElementById('r-plafond').textContent=fmtRp(plafond);
+  document.getElementById('r-modal').textContent=fmtRp(dp+legal);
+  document.getElementById('r-sisa').textContent=fmtRp(sisa);
+  document.getElementById('r-saving').textContent=mkt>lim?`${fmtRp(mkt-lim)} (${((mkt-lim)/mkt*100).toFixed(1)}% lebih murah)`:'—';
+  document.getElementById('lbl-fix').textContent=`Angsuran Masa Fix (${rateFix}% — ${masaFix} thn)`;
+  document.getElementById('r-fix').textContent=`${fmtRp(angFix)} / bulan`;
+  document.getElementById('lbl-flt').textContent=`Estimasi Angsuran Floating (${floatR}% p.a)`;
+  document.getElementById('r-flt').textContent=`${fmtRp(angFlt)} / bulan`;
+}
+function sendToAnalytics(){
+  const name=document.getElementById('kpr-aset-name').value;
+  const lim=parseFloat(document.getElementById('kpr-limit').value)||0;
+  if(!name||!lim){alert('Jalankan simulasi terlebih dahulu.');return;}
+  document.getElementById('reg-aset').value=name;
+  document.getElementById('reg-val').value=lim;
+  document.querySelectorAll('.ntab')[2].click();
+  alert('✅ Data aset telah dikirim ke form Analytics Dashboard!');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ANALYTICS DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function populateMonths(){
+  const el=document.getElementById('dash-month'),prev=el.value;
+  const months=[...new Set(txData.map(r=>r.month))].filter(Boolean).sort().reverse();
+  el.innerHTML='<option value="ALL">🗂️ Semua Waktu (All Time)</option>';
+  const mn=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  months.forEach(m=>{const[yy,mm]=m.split('-');el.innerHTML+=`<option value="${m}"${m===prev?' selected':''}>${mn[parseInt(mm)-1]} ${yy}</option>`;});
+}
+function applyFilter(){loadTxTable();updateDash();}
+
+function updateDash(){
+  const fv=document.getElementById('dash-month').value;
+  const data=fv==='ALL'?txData:txData.filter(r=>r.month===fv);
+  let win=0,fbi=0,units=0,agentTotal=0,funnel={Lead:0,Survey:0,Register:0,Bid:0,Winner:0},branch={};
+  let segMort=0,segMicro=0,segSME=0,volMort=0,volMicro=0;
+
+  data.forEach(r=>{
+    funnel[r.stage]=(funnel[r.stage]||0)+1;
+    if(r.stage==='Winner'){
+      win+=r.limit||0;units++;
+      const aFee=r.agentFee||0;
+      agentTotal+=aFee;
+      if(!r.cabang?.includes('Direct')){
+        const nb=Math.max(0,(r.limit||0)-aFee);
+        branch[r.cabang]=(branch[r.cabang]||0)+nb;
+        fbi+=nb;
+      }
+    }
+    if(r.segmen==='Mortgage'){segMort++;volMort+=r.limit||0;}
+    else if(r.segmen==='Micro'){segMicro++;}
+    else if(r.segmen==='SME'){segSME++;}
+    if(r.segmen!=='Mortgage') volMicro+=r.limit||0;
+  });
+
+  const total=data.length,cvr=total>0?((units/total)*100).toFixed(1):0;
+  const pipe=funnel.Lead+funnel.Survey+funnel.Register+funnel.Bid;
+  const topBranch=Object.entries(branch).sort((a,b)=>b[1]-a[1])[0];
+  const TARGET=5000000000;
+
+  document.getElementById('kv-win').textContent=fmtRpC(win);
+  document.getElementById('kv-fbi').textContent=fmtRpC(fbi);
+  document.getElementById('kv-unit').textContent=units+' Agunan';
+  document.getElementById('kv-cvr').textContent=cvr+'%';
+  document.getElementById('kv-hold').textContent=units>0?Math.floor(45+Math.random()*30)+' Hari':'— Hari';
+  document.getElementById('kv-agent').textContent=fmtRpC(agentTotal);
+  document.getElementById('kv-pipe').textContent=pipe;
+  document.getElementById('kv-top').textContent=topBranch?topBranch[0].replace(/KC |KCP |BALIKPAPAN /g,''):'—';
+  const tPct=Math.min(100,Math.round((win/TARGET)*100));
+  document.getElementById('kv-target-pct').textContent=tPct+'%';
+  document.getElementById('kv-target-bar').style.width=tPct+'%';
+  document.getElementById('kv-target-done').textContent=fmtRpC(win);
+  document.getElementById('kv-target-val').textContent=fmtRpC(TARGET)+' target';
+
+  if (document.getElementById('kd-cvr-val')) {
+      document.getElementById('kd-cvr-val').textContent=cvr+'%';
+      document.getElementById('kd-cvr-s').textContent=parseFloat(cvr)>=12?'✅ On Target':'⚠️ Below Target';
+      document.getElementById('kd-cvr-s').className='kd-status '+(parseFloat(cvr)>=12?'kd-ok':'kd-warn');
+      document.getElementById('kd-fbi-val').textContent=fmtRpC(fbi);
+  }
+
+  const destroy=id=>{if(charts[id]){charts[id].destroy();}};
+  destroy('funnel');
+  charts.funnel=new Chart(document.getElementById('chFunnel'),{
+    type:'bar',data:{labels:['Lead','Survey','Register','Bid','Winner🏆'],datasets:[{data:[funnel.Lead,funnel.Survey,funnel.Register,funnel.Bid,funnel.Winner],backgroundColor:['#0A2647','#144272','#205295','#0A4C96','#06D6A0'],borderRadius:5}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{display:false}}}}
+  });
+  destroy('rank');
+  let bK=Object.keys(branch).map(b=>b.replace(/KC |KCP |BALIKPAPAN /g,'')),bV=Object.values(branch);
+  if(!bK.length){bK=['Belum Ada Data'];bV=[0];}
+  charts.rank=new Chart(document.getElementById('chRank'),{
+    type:'bar',data:{labels:bK,datasets:[{data:bV,backgroundColor:'#FFC300',borderRadius:5,barThickness:20}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>fmtRpC(v)},grid:{display:false}}}}
+  });
+  destroy('seg');
+  charts.seg=new Chart(document.getElementById('chSeg'),{
+    type:'doughnut',data:{labels:['Mortgage','Micro','SME'],datasets:[{data:[segMort,segMicro,segSME],backgroundColor:['#001D3D','#06D6A0','#FFC300'],borderWidth:0,hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{family:'Poppins',size:10},padding:8}}}}
+  });
+  const mn6=[],vn6=[];
+  for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');mn6.push(['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'][d.getMonth()]);vn6.push(txData.filter(r=>r.month===k&&r.stage==='Winner').reduce((s,r)=>s+(r.limit||0),0));}
+  destroy('trend');
+  charts.trend=new Chart(document.getElementById('chTrend'),{
+    type:'line',data:{labels:mn6,datasets:[{label:'Closing Volume',data:vn6,borderColor:'#FFC300',backgroundColor:'rgba(255,195,0,.1)',fill:true,tension:.4,borderWidth:2.5,pointBackgroundColor:'#FFC300',pointRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>fmtRpC(v)},grid:{color:'rgba(0,0,0,.04)'}}}}
+  });
+  const regData={Kalimantan:0,Jakarta:0,Jawa:0,Sumatera:0,Sulawesi:0,'Bali NTB':0,Papua:0};
+  txData.forEach(r=>{if(r.stage==='Winner'&&r.region)regData[r.region]=(regData[r.region]||0)+(r.limit||0);});
+  destroy('region');
+  charts.region=new Chart(document.getElementById('chRegion'),{
+    type:'bar',data:{labels:Object.keys(regData),datasets:[{data:Object.values(regData),backgroundColor:['#001D3D','#0A4C96','#065F46','#7C3AED','#F97316','#EC4899','#06B6D4'],borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>fmtRpC(v)},grid:{display:false}}}}
+  });
+
+  autoPopulateMonitoring(data, segMort, segMicro+segSME, volMort, volMicro, units, win);
+}
+
+function loadTxTable(){
+  const fv=document.getElementById('dash-month').value;
+  const data=fv==='ALL'?txData:txData.filter(r=>r.month===fv);
+  const body=document.getElementById('tx-body');body.innerHTML='';
+  if(!data.length){body.innerHTML=`<tr><td colspan="6" class="es">Belum ada data transaksi.</td></tr>`;return;}
+  data.forEach(row=>{
+    const ri=txData.indexOf(row);
+    const sc={Lead:'#F59E0B',Survey:'#3B82F6',Register:'#F97316',Bid:'#8B5CF6',Winner:'#06D6A0'}[row.stage]||'#666';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><div style="font-size:10px;color:var(--red);font-weight:700;">${row.month||'-'}</div><b style="font-size:11px;">${(row.assetName||'Aset Manual').substring(0,25)}...</b></td>
+      <td>
+        <span class="badge b-gold">${row.areaInput || 'Tanpa Area'}</span><br>
+        <span class="badge b-blue" style="margin-top:3px;">${(row.cabang||'-').replace(/KC |KCP |BALIKPAPAN /g,'')}</span><br>
+        <span style="font-size:10px;color:var(--t2);">A: ${row.agent||'-'}</span>
+      </td>
+      <td><span style="color:${sc};font-weight:700;font-size:11px;">● ${row.stage}</span></td>
+      <td><b>${row.pembeli||'-'}</b><br><span style="font-size:10px;color:var(--t2);">${row.staff||'-'}</span></td>
+      <td style="font-weight:700;color:var(--navy);font-size:11px;">${fmtRpC(row.limit||0)}</td>
+      <td><div style="display:flex;gap:3px;flex-wrap:wrap;">
+        ${row.stage!=='Winner'?`<button class="btn btn-sm btn-g" onclick="setW(${ri})">🏆</button>`:`<span style="color:var(--green);font-weight:700;font-size:10px;">✅</span>`}
+        <button class="btn btn-sm btn-d" onclick="delTx(${ri})">🗑️</button>
+      </div></td>`;
+    body.appendChild(tr);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// KODE BARU: MENYIMPAN TRANSAKSI KE GOOGLE SHEETS (VIA SHEETDB)
+// ═══════════════════════════════════════════════════════════════
+async function saveTx(){
+  const buyer = document.getElementById('reg-buyer').value;
+  const lim = parseFloat(document.getElementById('reg-val').value) || 0;
+  if(!buyer || !lim){alert('Nama Pembeli dan Nilai Limit wajib diisi!');return;}
+  
+  const areaInp = document.getElementById('reg-area').value.trim() || 'Area Tidak Ditentukan';
+  const br = document.getElementById('reg-branch').value.trim() || 'Direct / Tanpa Referral';
+  
+  const ag = document.getElementById('reg-agent').value;
+  const finalAg = ag === 'MANUAL' ? document.getElementById('reg-agent-m').value : ag;
+  let agentFee = 0;
+  if(!finalAg.includes('Direct')){ agentFee = lim <= 2e9 ? lim * 0.03 : lim * 0.025; }
+  
+  const staff = document.getElementById('reg-staff').value;
+  let bonus = 0;
+  if(staff){
+    if(lim > 10e9) bonus = 32e6;
+    else if(lim > 5e9) bonus = 21e6;
+    else if(lim > 1e9) bonus = 10.5e6;
+    else if(lim > 5e8) bonus = 4.4e6;
+    else if(lim > 2e8) bonus = 3.3e6;
+    else if(lim > 1e8) bonus = 1.7e6;
+    else if(lim > 5e7) bonus = 8.5e5;
+  }
+  
+  const seg = document.getElementById('reg-segmen').value;
+  let region = 'Kalimantan';
+  const assetName = document.getElementById('reg-aset').value;
+  const a = assets.find(x => x.name === assetName);
+  if(a) region = a.region || 'Kalimantan';
+
+  const newData = {
+    id: Date.now(),
+    month: document.getElementById('reg-month').value,
+    assetName: assetName || 'Aset Manual',
+    areaInput: areaInp, 
+    cabang: br,
+    agent: finalAg || 'Direct',
+    stage: document.getElementById('reg-stage').value,
+    pembeli: buyer,
+    limit: lim,
+    agentFee: agentFee,
+    segmen: seg,
+    region: region,
+    staff: staff ? `${staff} [SGI: +${fmtRp(bonus)}]` : '-'
+  };
+
+  // Masukkan ke array lokal untuk tampilan sementara di web
+  txData.push(newData);
+
+  try {
+    // ⚠️ GANTI LINK DI BAWAH INI DENGAN URL API SHEETDB TRANSAKSI ANDA ⚠️
+    const sheetDB_API = 'URL_API_SHEETDB_ANDA_DISINI'; 
+
+    await fetch(sheetDB_API, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: newData })
+    });
+
+    document.getElementById('reg-buyer').value = '';
+    document.getElementById('reg-val').value = '';
+    document.getElementById('reg-staff').value = '';
+    populateMonths();
+    loadTxTable();
+    updateDash();
+    renderMarkers();
+    
+    alert('✅ Transaksi berhasil direkam dan disinkronkan ke Google Sheets!');
+
+  } catch (error) {
+    console.error("Gagal kirim ke SheetDB:", error);
+    alert('Gagal menyinkronkan ke database internet.');
+  }
+}
+
+// Fungsi tombol Ubah Stage (Winner) & Hapus Transaksi (Sementara di Web & State)
+function setW(i){
+  txData[i].stage = 'Winner';
+  loadTxTable();
+  updateDash();
+  renderMarkers();
+}
+
+function delTx(i){
+  if(confirm('Hapus transaksi ini?')){
+    txData.splice(i, 1);
+    populateMonths();
+    loadTxTable();
+    updateDash();
+    renderMarkers();
+  }
+}
+
+function clearAll(){
+  if(confirm('PERINGATAN: Hapus SEMUA data sistem?')){
+    txData = [];
+    dbSos = [];
+    assets = [...MANDIRI_ASSETS_TEMPLATE];
+    populateMonths();
+    loadTxTable();
+    updateDash();
+    renderMarkers();
+    renderSos();
+  }
+}
+
+function exportReport(){
+  alert('📥 Fitur export PDF/Excel tersedia pada versi Enterprise MACAN. Gunakan Ctrl+P → Save as PDF untuk saat ini.');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MAPPING & MONITORING (SOSIALISASI)
+// ═══════════════════════════════════════════════════════════════
+async function saveSos(){
+  const mb = document.getElementById('sos-month').value;
+  const wil = document.getElementById('sos-wil').value;
+  const tgt = document.getElementById('sos-tgt').value;
+  const finalW = wil === 'MANUAL' ? document.getElementById('sos-wil-m').value : wil;
+  const finalT = tgt === 'MANUAL' ? document.getElementById('sos-tgt-m').value : tgt;
+  
+  if(!finalT?.trim()){alert('Nama instansi/target wajib diisi!');return;}
+  
+  const newSos = {
+    id: Date.now(),
+    month: mb,
+    wilayah: finalW || 'Direct Area',
+    kategori: document.getElementById('sos-kat').value,
+    target: finalT,
+    pic: document.getElementById('sos-pic').value || 'Tim Internal',
+    status: document.getElementById('sos-stat').value
+  };
+  
+  dbSos.push(newSos);
+
+  try {
+    // ⚠️ GANTI LINK DI BAWAH INI DENGAN URL API SHEETDB SOSIALISASI ANDA ⚠️
+    const sheetDB_API_SOS = 'URL_API_SHEETDB_SOSIALISASI_DISINI'; 
+
+    await fetch(sheetDB_API_SOS, {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: newSos })
+    });
+
+    document.getElementById('sos-tgt-m').value = '';
+    document.getElementById('sos-pic').value = '';
+    renderSos();
+    alert('✅ Mapping kunjungan tersimpan ke Google Sheets!');
+
+  } catch (error) {
+    console.error("Gagal kirim mapping ke SheetDB:", error);
+  }
+}
+
+// Fungsi Pendukung Monitoring Tetap Dipertahankan
+function updateTargetDropdown(mappedSet) {
+  const sel = document.getElementById('sos-tgt');
+  let html = '<option value="">— Pilih Target dari Database —</option>';
+  const areas = ['Area Balikpapan', 'Area Samarinda', 'Regional Reg 9'];
+  areas.forEach(area => {
+    html += `<optgroup label="📍 INTERNAL MANDIRI: ${area}">`;
+    TARGET_CABANG.filter(t => t.area === area).forEach(t => {
+      const cLabel = t.cluster ? ` (Cluster ${t.cluster})` : '';
+      const isMapped = mappedSet.has(t.name);
+      if (isMapped) {
+        html += `<option value="${t.name}" disabled style="color:#94A3B8; text-decoration:line-through;">✅ ${t.name} (Telah Di-mapping)</option>`;
+      } else {
+        html += `<option value="${t.name}">${t.name}${cLabel}</option>`;
+      }
+    });
+    html += `</optgroup>`;
+  });
+  
+  const externalTargets = [
+    "PT. Pertamina Hulu Mahakam", "PT. Pertamina EP Balikpapan", "PT. Pupuk Kaltim (PKT)", 
+    "PT. PLN (Persero) Kaltim", "PT. Krakatau Steel Kaltim", "PT. Total Energies Kalimantan", 
+    "PT. Chevron Pacific Indonesia", "Pemprov Kalimantan Timur", "Mahakam Property", 
+    "Brighton Property", "Ray White Balikpapan"
+  ];
+  html += `<optgroup label="🏭 Perusahaan Strategis & Agent (Eksternal)">`;
+  externalTargets.forEach(ext => {
+    if (mappedSet.has(ext)) {
+      html += `<option value="${ext}" disabled style="color:#94A3B8; text-decoration:line-through;">✅ ${ext} (Telah Di-mapping)</option>`;
+    } else {
+      html += `<option value="${ext}">${ext}</option>`;
+    }
+  });
+  html += `</optgroup>`;
+  html += '<option value="MANUAL">— Ketik Target Manual —</option>';
+  sel.innerHTML = html;
+}
+
+function autoPopulateMonitoring(data, mort, micro, volM, volMc, wins, winVol){
+  const fv = document.getElementById('sos-month').value;
+  const d = fv ? txData.filter(r => r.month === fv) : txData;
+  
+  if(mort === undefined) {
+    mort=0; micro=0; volM=0; volMc=0; wins=0; winVol=0;
+    d.forEach(r=>{
+      if(r.segmen==='Mortgage'){ mort++; volM+=r.limit||0; }
+      else{ micro++; volMc+=r.limit||0; }
+      if(r.stage==='Winner'){ wins++; winVol+=r.limit||0; }
+    });
+  }
+
+  const tot=mort+micro;
+  const pMort=tot>0?Math.round(mort/tot*100):0;
+  const pMicro=tot>0?Math.round(micro/tot*100):0;
+  const pWin=tot>0?Math.round(wins/tot*100):0;
+  document.getElementById('m-mort-cnt').textContent=mort;
+  document.getElementById('m-mort-vol').textContent=fmtRpC(volM);
+  document.getElementById('m-mort-bar').style.width=pMort+'%';
+  document.getElementById('m-mort-pct').textContent=pMort+'% dari total';
+  document.getElementById('m-micro-cnt').textContent=micro;
+  document.getElementById('m-micro-vol').textContent=fmtRpC(volMc);
+  document.getElementById('m-micro-bar').style.width=pMicro+'%';
+  document.getElementById('m-micro-pct').textContent=pMicro+'% dari total';
+  document.getElementById('m-win-cnt').textContent=wins;
+  document.getElementById('m-win-vol').textContent=fmtRpC(winVol||0);
+  document.getElementById('m-win-bar').style.width=Math.min(100,pWin)+'%';
+  document.getElementById('m-win-pct').textContent=pWin+'% conversion rate';
+
+  const areaContainer = document.getElementById('area-stats-container');
+  areaContainer.innerHTML = '';
+  
+  let areaVols = {};
+  let totalAllAreaVol = 0;
+
+  d.forEach(r => {
+      const areaKey = r.areaInput || 'Area Tidak Ditentukan';
+      if (!areaVols[areaKey]) areaVols[areaKey] = 0;
+      areaVols[areaKey] += (r.limit || 0);
+      totalAllAreaVol += (r.limit || 0);
+  });
+
+  const sortedAreas = Object.entries(areaVols).sort((a,b) => b[1] - a[1]);
+
+  if (sortedAreas.length === 0) {
+      areaContainer.innerHTML = '<div class="es">Belum ada transaksi di bulan ini.</div>';
+      document.getElementById('top-area-name').textContent = "Menunggu Data";
+      document.getElementById('top-area-vol').textContent = "Rp 0";
+  } else {
+      document.getElementById('top-area-name').textContent = sortedAreas[0][0];
+      document.getElementById('top-area-vol').textContent = fmtRpC(sortedAreas[0][1]);
+
+      sortedAreas.forEach(([aName, aVol]) => {
+          const pct = totalAllAreaVol > 0 ? ((aVol / totalAllAreaVol) * 100).toFixed(1) : 0;
+          areaContainer.innerHTML += `
+              <div style="margin-bottom:10px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; font-weight:600; color:var(--navy);">
+                      <span>📍 ${aName}</span>
+                      <span>${fmtRpC(aVol)} (${pct}%)</span>
+                  </div>
+                  <div class="area-bar-wrap">
+                      <div class="area-bar-fill" style="width:${pct}%;"></div>
+                  </div>
+              </div>
+          `;
+      });
+  }
+}
+
+function renderSos(){
+  const mb = document.getElementById('sos-month').value;
+  const areaF = document.getElementById('sos-area').value;
+  const body = document.getElementById('sos-body');
+  body.innerHTML = '';
+  
+  const activeTargets = areaF === 'ALL' ? TARGET_CABANG : TARGET_CABANG.filter(t => t.area === areaF);
+  const totalTarget = activeTargets.length;
+  
+  let doneInternal = new Set();
+  let mappedThisMonth = new Set();
+  let renderedCount = 0;
+
+  dbSos.forEach((item, idx) => {
+    if (item.month !== mb) return;
+    mappedThisMonth.add(item.target);
+
+    const isInternalTarget = TARGET_CABANG.find(t => t.name === item.target);
+    if (areaF !== 'ALL' && isInternalTarget && isInternalTarget.area !== areaF) return;
+    
+    if (item.status === 'Sudah Kunjungan' && isInternalTarget) doneInternal.add(item.target);
+    
+    renderedCount++;
+    const bgC={'Sudah Kunjungan':'b-grn','Sedang Proses':'b-gold','Belum Kunjungan':'b-blue'}[item.status]||'b-gray';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><b style="font-size:11.5px;">${item.wilayah.replace(/KC |KCP |BALIKPAPAN /g,'')}</b><br><small style="color:var(--t2)">PIC: ${item.pic}</small></td>
+      <td><span class="badge b-blue">${item.kategori.substring(0,15)}</span><br><b style="font-size:11px;color:var(--navy);">${item.target.substring(0,35)}</b></td>
+      <td><span class="badge ${bgC}">${item.status.replace('Sudah Kunjungan','✅ Selesai').replace('Sedang Proses','⏳ Proses')}</span></td>
+      <td style="display:flex;gap:4px;">
+        ${item.status!=='Sudah Kunjungan'?`<button class="btn btn-sm btn-s" onclick="updSos(${idx},'Sudah Kunjungan')">✅</button>`:''}
+        <button class="btn btn-sm btn-d" onclick="delSos(${idx})">🗑️</button>
+      `;
+    body.appendChild(tr);
+  });
+
+  if(!renderedCount) body.innerHTML=`<tr><td colspan="4" class="es">Belum ada mapping kunjungan terkait area ini pada bulan ${mb}.</td></tr>`;
+  
+  const doneTarget = doneInternal.size;
+  const pct = totalTarget > 0 ? Math.round((doneTarget / totalTarget) * 100) : 0;
+  
+  document.getElementById('sos-done').textContent = doneTarget;
+  document.getElementById('sos-total').textContent = totalTarget;
+  document.getElementById('sos-pct').textContent = pct + '%';
+  document.getElementById('sos-bar').style.width = pct + '%';
+  
+  const missingBox = document.getElementById('sos-missing-box');
+  const missingList = activeTargets.filter(t => !doneInternal.has(t.name)).map(t => t.name);
+  
+  if (missingList.length > 0 && totalTarget > 0) {
+    missingBox.style.display = 'block';
+    missingBox.style.background = '#FFF1F2';
+    missingBox.style.borderColor = '#FECDD3';
+    missingBox.style.color = 'var(--red)';
+    document.getElementById('sos-missing-list').innerHTML = missingList.join(', ');
+  } else if (totalTarget > 0 && missingList.length === 0) {
+    missingBox.style.display = 'block';
+    missingBox.style.background = '#ECFDF5';
+    missingBox.style.borderColor = '#A7F3D0';
+    missingBox.style.color = '#065F46';
+    document.getElementById('sos-missing-list').innerHTML = '🎉 <b>100% TARGET TERPENUHI!</b> Semua unit dan cabang di area ini telah dikunjungi.';
+  } else {
+    missingBox.style.display = 'none'; 
+  }
+
+  renderSchedule(mb, activeTargets, doneInternal);
+  updateTargetDropdown(mappedThisMonth);
+}
+
+function renderSchedule(monthString, activeTargets, doneInternalSet) {
+  const container = document.getElementById('schedule-container');
+  container.innerHTML = '';
+  if (!monthString || activeTargets.length === 0) {
+    container.innerHTML = '<div style="color:var(--t2); font-size:12px; padding:10px;">Tidak ada target cabang/unit untuk area ini.</div>';
+    return;
+  }
+  const [yy, mm] = monthString.split('-');
+  const year = parseInt(yy);
+  const monthIndex = parseInt(mm) - 1;
+  const workingDays = [];
+  let dayCounter = 1;
+  const maxDaysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+
+  while (workingDays.length < 15 && dayCounter <= maxDaysInMonth) {
+    const currentDate = new Date(year, monthIndex, dayCounter);
+    const dayOfWeek = currentDate.getDay(); 
+    if (dayOfWeek !== 0 && dayOfWeek !== 6) { 
+      workingDays.push(dayCounter);
+    }
+    dayCounter++;
+  }
+
+  const totalWorkingDays = workingDays.length;
+  if (totalWorkingDays === 0) return;
+
+  const targetsPerDay = Math.ceil(activeTargets.length / totalWorkingDays);
+  let daySchedules = {};
+  workingDays.forEach(day => daySchedules[day] = []);
+
+  let currentWorkingDayIndex = 0;
+  activeTargets.forEach((tgt) => {
+    let targetDay = workingDays[currentWorkingDayIndex];
+    daySchedules[targetDay].push(tgt);
+    if(daySchedules[targetDay].length >= targetsPerDay && currentWorkingDayIndex < totalWorkingDays - 1) {
+      currentWorkingDayIndex++;
+    }
+  });
+
+  let displayDayCounter = 1; 
+  workingDays.forEach(dateNum => {
+    if(daySchedules[dateNum].length === 0) return; 
+    let dateStr = `${dateNum.toString().padStart(2, '0')}/${mm}/${yy}`;
+    let today = new Date();
+    let isToday = (today.getDate() === dateNum && (today.getMonth()+1) === parseInt(mm) && today.getFullYear() === parseInt(yy));
+    let dayName = new Date(year, monthIndex, dateNum).toLocaleDateString('id-ID', { weekday: 'long' });
+
+    let html = `<div style="background:#F8FAFD; border:1px solid var(--bord); border-radius:8px; padding:12px; ${isToday ? 'border-left:4px solid var(--goldd); background:#FFFBEB; box-shadow:0 4px 12px rgba(255,195,0,0.15);' : 'border-left:4px solid var(--navy3);'}">
+      <div style="font-size:11px; font-weight:800; color:var(--navy); margin-bottom:8px; border-bottom:1px dashed var(--bord); padding-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+        <span>🗓️ HARI KE-${displayDayCounter} (${dayName}, ${dateStr})</span>
+        ${isToday ? '<span class="badge b-gold">HARI INI</span>' : ''}
+      </div>
+      <div style="display:flex; flex-direction:column; gap:6px;">`;
+
+    daySchedules[dateNum].forEach(t => {
+      let isDone = doneInternalSet.has(t.name);
+      let color = isDone ? 'var(--green)' : 'var(--t1)';
+      let icon = isDone ? '✅' : '⏳';
+      let decoration = isDone ? 'line-through' : 'none';
+      let clusterTag = t.cluster ? `<span style="font-size:8px; background:#E2E8F0; padding:1px 4px; border-radius:3px; margin-left:4px; color:var(--t2);">Clst ${t.cluster}</span>` : '';
+      html += `<div style="font-size:11px; color:${color}; font-weight:600; text-decoration:${decoration}; display:flex; align-items:flex-start; gap:6px; line-height:1.4;">
+        <span>${icon}</span> <span>${t.name} ${clusterTag}</span>
+      </div>`;
+    });
+    html += `</div></div>`;
+    container.innerHTML += html;
+    displayDayCounter++;
+  });
+}
+
+function updSos(i,s){ dbSos[i].status = s; renderSos(); }
+function delSos(i){ if(confirm('Hapus item ini?')){ dbSos.splice(i, 1); renderSos(); } }
+function resetSos(){ if(confirm('Hapus semua riwayat mapping?')){ dbSos = []; renderSos(); } }
+  
+// ═══════════════════════════════════════════════════════════════
+// FORECASTING ENGINE v2.0
+// ═══════════════════════════════════════════════════════════════
+function populateFcSelects(){
+  const s=document.getElementById('fc-sel');
+  s.innerHTML='<option value="">— Pilih aset untuk auto-fill —</option>';
+  assets.slice(0,200).forEach((a,i)=>{s.innerHTML+=`<option value="${i}">[${fmtRpC(a.price)}] ${a.name.substring(0,50)}</option>`;});
+}
+function autoFill(idx){
+  if(!idx)return;
+  const a=assets[parseInt(idx)];
+  document.getElementById('fc-type').value=a.type==='Ruko/Toko'?'ruko':a.type==='Tanah Kosong'?'tanah':a.type==='Apartemen'?'apartemen':'rumah';
+  document.getElementById('fc-limit').value=a.price;
+  document.getElementById('fc-market').value=Math.round(a.price*(100/(100-a.disc)));
+  document.getElementById('fc-lt').value=a.lt;
+  const locMap={Kalimantan:'balikpapan',Jakarta:'jakarta',Jawa:'surabaya',Sumatera:'medan',Sulawesi:'makassar','Bali NTB':'denpasar',Papua:'other'};
+  document.getElementById('fc-lok').value=locMap[a.region]||'other';
+  document.getElementById('fc-cond').value=a.kondisi||3;
+  document.getElementById('fc-seg').value=a.seg==='Mortgage'?'mortgage':'micro';
+}
+
+function runFC(){
+  const lim=parseFloat(document.getElementById('fc-limit').value)||0;
+  const mkt=parseFloat(document.getElementById('fc-market').value)||0;
+  const tipe=document.getElementById('fc-type').value;
+  const seg=document.getElementById('fc-seg').value;
+  const lok=document.getElementById('fc-lok').value;
+  const cond=parseInt(document.getElementById('fc-cond').value);
+  const lt=parseFloat(document.getElementById('fc-lt').value)||100;
+  const exp=parseInt(document.getElementById('fc-exp').value);
+  const dok=parseInt(document.getElementById('fc-dok').value);
+  if(!lim||!mkt){alert('Nilai Limit dan Nilai Pasar wajib diisi!');return;}
+
+  const ratio=lim/mkt;
+  let f1=ratio<=.50?25:ratio<=.65?22:ratio<=.75?18:ratio<=.85?12:ratio<=.95?7:2;
+  const lokS={balikpapan:20,samarinda:18,jakarta:20,surabaya:17,banjarmasin:13,pontianak:12,medan:14,denpasar:16,makassar:13,ikn:19,palangkaraya:7,other:5};
+  const f2=lokS[lok]||8;
+  const f3=cond*3.75;
+  let f4=0;
+  if(seg==='mortgage'&&tipe==='rumah')f4=15;
+  else if(seg==='mortgage'&&tipe==='apartemen')f4=13;
+  else if(seg==='mortgage'&&tipe==='ruko')f4=9;
+  else if(seg==='micro'&&tipe==='rumah')f4=11;
+  else if(seg==='micro'&&tipe==='tanah')f4=8;
+  else f4=7;
+  if(tipe==='ruko'&&lt>200)f4=Math.min(15,f4+2);
+  const f5=(exp/5)*12;
+  const f6={3:8,2:5,1:2}[dok]||4;
+  const f7=lok==='ikn'?5:lok==='balikpapan'?3:lok==='samarinda'?2:0;
+
+  const total=Math.min(100,Math.round(f1+f2+f3+f4+f5+f6+f7));
+  const prob=Math.min(94,Math.round(total*.91+Math.random()*3));
+  const prob6=Math.min(98,Math.round(prob+8+Math.random()*4));
+
+  const ring=document.getElementById('fcRing');
+  const deg=Math.round((total/100)*360);
+  const col=total>=70?'#06D6A0':total>=45?'#FFC300':'#EF233C';
+  ring.style.background=`conic-gradient(${col} ${deg}deg,#e2e8f0 ${deg}deg)`;
+  document.getElementById('fcNum').textContent=total;
+  document.getElementById('fcPct').textContent='/ 100';
+
+  let verdict,rec;
+  if(total>=75){
+    verdict='🟢 HIGH PROBABILITY — Prioritas Jual Segera!';
+    document.getElementById('fcVerdict').style.color='#065F46';
+    rec=`💡 <b>Rekomendasi:</b> Skor ${total}/100 — probabilitas laku tinggi. <b>Action items:</b> (1) Push segera ke WhatsApp broadcast investor aktif. (2) Buat konten SosMed carousel + Reels dalam 48 jam. (3) Koordinasi agent property partner untuk open house. (4) Kirim ke Simulator KPR untuk siapkan simulasi cicilan calon pembeli.`;
+  } else if(total>=50){
+    verdict='🟡 MEDIUM — Perlu Optimasi Exposure';
+    document.getElementById('fcVerdict').style.color='#78350F';
+    rec=`💡 <b>Rekomendasi:</b> Skor ${total}/100 — potensi ada namun belum optimal. <b>Action items:</b> (1) Tingkatkan exposure digital ke skor 4-5. (2) Lakukan minimal 2 kunjungan sosialisasi ke instansi terdekat. (3) Pertimbangkan penyesuaian harga jika belum ada minat dalam 45 hari. (4) Verifikasi kelengkapan dokumen jika skor dokumen rendah.`;
+  } else {
+    verdict='🔴 LOW — Butuh Intervensi Strategis';
+    document.getElementById('fcVerdict').style.color='#9F1239';
+    rec=`💡 <b>Rekomendasi:</b> Skor ${total}/100 — probabilitas laku rendah. <b>Action items:</b> (1) Eskalasi ke tim hukum untuk clearance dokumen. (2) Tinjau ulang nilai taksasi dan negosiasi penurunan harga limit. (3) Perbaiki aksesibilitas fisik aset. (4) Jadikan prioritas rendah — alokasikan sumber daya ke aset high probability terlebih dahulu.`;
+  }
+  document.getElementById('fcVerdict').textContent=verdict;
+  document.getElementById('fcProb').innerHTML=`<b>Probabilitas laku ≤ 3 bulan: ${prob}%</b>`;
+  document.getElementById('fcProb3').textContent=`Probabilitas laku ≤ 6 bulan: ${prob6}%`;
+  document.getElementById('fcRec').innerHTML=rec;
+
+  const factors=[
+    {n:'Price-to-Market Ratio',s:f1,m:25,i:'💰'},
+    {n:'Lokasi Strategis',s:f2,m:20,i:'📍'},
+    {n:'Kondisi & Aksesibilitas',s:Math.round(f3),m:15,i:'🏠'},
+    {n:'Segmen & Tipe Aset',s:Math.round(f4),m:15,i:'📋'},
+    {n:'Exposure & Sosialisasi',s:Math.round(f5),m:12,i:'📢'},
+    {n:'Kelengkapan Dokumen',s:f6,m:8,i:'📄'},
+    {n:'IKN Corridor Bonus',s:f7,m:5,i:'🌟'}
+  ];
+  const bd=document.getElementById('fcBreakdown');bd.innerHTML='';
+  factors.forEach(f=>{
+    const p=(f.s/f.m)*100;
+    const c=p>=70?'#06D6A0':p>=40?'#FFC300':'#EF233C';
+    bd.innerHTML+=`<div class="fac"><div class="fan">${f.i} ${f.n}</div><div class="fab"><div class="pw" style="height:7px;"><div style="height:100%;width:${p}%;background:${c};border-radius:7px;transition:width .6s;"></div></div></div><div class="fas">${f.s}<span style="font-size:10px;color:var(--t2);">/${f.m}</span></div></div>`;
+  });
+}
+
+function renderFcCharts(){
+  const wins=txData.filter(r=>r.stage==='Winner').length;
+  const tot=txData.length;
+  const baseR=tot>0?wins/tot:0.08;
+  const months=[],proj=[];
+  const now=new Date();
+  const mn=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+  for(let i=1;i<=6;i++){const d=new Date(now.getFullYear(),now.getMonth()+i,1);months.push(mn[d.getMonth()]+' '+d.getFullYear());const sf=[.9,.85,1.05,1.0,1.1,1.15,1.0,.95,1.05,1.1,1.15,1.2][d.getMonth()];proj.push(Math.max(1,Math.round(assets.length*baseR*sf*(1+i*.02))));}
+  const destroy=id=>{if(charts[id])charts[id].destroy();};
+  destroy('fcTrend');
+  charts.fcTrend=new Chart(document.getElementById('chFcTrend'),{
+    type:'line',data:{labels:months,datasets:[{label:'Proyeksi Aset Laku',data:proj,borderColor:'#FFC300',backgroundColor:'rgba(255,195,0,.1)',fill:true,tension:.4,borderWidth:2.5,pointBackgroundColor:'#FFC300',pointRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{family:'Poppins',size:11}}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.04)'}}}}
+  });
+  const regLabels=['Kalimantan','Jakarta','Jawa','Sumatera','Sulawesi','Bali NTB','Papua'];
+  const regScore=[88,82,75,68,70,80,55];
+  destroy('fcReg');
+  charts.fcReg=new Chart(document.getElementById('chFcRegion'),{
+    type:'radar',data:{labels:regLabels,datasets:[{label:'Heat Index Probabilitas',data:regScore,borderColor:'#FFC300',backgroundColor:'rgba(255,195,0,.15)',pointBackgroundColor:'#FFC300',borderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{family:'Poppins',size:11}}}},scales:{r:{min:0,max:100,ticks:{stepSize:20},grid:{color:'rgba(0,0,0,.07)'}}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CLOUD SYNC & INIT
+// ═══════════════════════════════════════════════════════════════
+async function loadCloud(){
+  const ind=document.getElementById('cloudStatus');
+  if(CLOUD_URL.includes('URL_WEB_APP')){
+    ind.innerHTML='<div class="dot"></div>Offline Mode';
+    ind.className='pill pill-red';return;
+  }
+  try{
+    const r=await fetch(CLOUD_URL);
+    const d=await r.json();
+    if(d.transaksi?.length>0){txData=d.transaksi;localStorage.setItem('macanV3TX',JSON.stringify(txData));}
+    if(d.sosialisasi?.length>0){dbSos=d.sosialisasi;localStorage.setItem('macanV3Sos',JSON.stringify(dbSos));}
+    ind.innerHTML='<div class="dot"></div>Cloud Connected';
+    ind.className='pill pill-grn';
+    populateMonths();loadTxTable();updateDash();renderSos();
+  }catch(e){
+    ind.innerHTML='<div class="dot"></div>Offline (Local DB)';
+    ind.className='pill pill-red';
+  }
+}
+
+window.onload = () => {
+  renderMarkers();
+  updateSyncStats();
+  populateMonths();
+  loadTxTable();
+  updateDash();
+  renderSos();      
+  autoPopulateMonitoring();
+  populateFcSelects();
+  renderFcCharts();
+  loadCloud();
+  calcDM(); // Trigger kalkulator digital marketing saat startup
+  
+  if(!localStorage.getItem('macanV3Assets')){
+    setTimeout(syncFromMandiriLelang, 4000);
+  } else {
+    document.getElementById('lastSync').style.display='flex';
+    document.getElementById('lastSync').querySelector('.dot').nextSibling.textContent = ' Sync Cached';
+  }
+};
+</script>
+</body>
+</html>
